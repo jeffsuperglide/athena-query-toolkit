@@ -1,0 +1,24 @@
+# Copy to config.toml and adjust. Pass with: aqt query run --options config.toml
+# Any of these can still be overridden individually on the command line.
+
+[general]
+    auth_backend = "athena" # "athena" (boto3) or "odbc" (pyodbc + DSN)
+    env_file = ".env"       # default location; can be absolute path
+    log_level = "INFO"
+
+[athena]
+    region = "us-east-1"
+    workgroup = "primary"
+    database = "analytics"
+    s3_output_location = "s3://my-athena-query-results/output/"
+    aws_profile = ""                                            # optional, leave blank to use env creds
+
+[odbc]
+    dsn = "MY_DEVICE_DSN"
+    driver = ""           # optional explicit driver override
+
+[query]
+    query_name = "daily_events"
+    time_column = "event_ts"
+    window_grain = "day"        # day | hour | week
+    extra_filters = []          # list of raw SQL predicate strings

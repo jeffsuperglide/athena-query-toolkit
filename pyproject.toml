@@ -1,0 +1,49 @@
+[build-system]
+    requires = ["hatchling", "uv-dynamic-versioning"]
+    build-backend = "hatchling.build"
+
+[project]
+    name = "athena_query_toolkit"
+    dynamic = ["version"]
+    description = "Command line tools accessing Lakehouse data with options to save to HEC-DSS."
+    readme = "README.md"
+    keywords = ["athena"]
+    authors = [
+        { name = "Jeff Gregory", email = "jeffrey.s.gregory@icloud.com" },
+    ]
+    license = "MIT"
+    license-file = ["LICENSE"]
+    requires-python = ">=3.13"
+    classifiers = [
+        "Development Status :: 3 - Alpha",
+        "License :: OSI Approved :: MIT License",
+        "Programming Language :: Python :: 3",
+    ]
+
+    dependencies = [
+        "boto3>=1.43.96",
+        "dotenv>=0.9.9",
+        "pandas>=3.1.2",
+        "rich>=15.0.0",
+    ]
+
+[project.scripts]
+    aqt = "athena_query_toolkit.cli:main"
+
+[tool.hatch.version]
+    source = "uv-dynamic-versioning"
+
+[tool.hatch.metadata]
+    allow-direct-references = true
+
+[tool.uv-dynamic-versioning]
+    vcs = "git"
+    style = "pep440"
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+    "jupyterlab>=4.7.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+]

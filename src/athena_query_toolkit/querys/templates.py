@@ -1,0 +1,43 @@
+"""
+Named SQL templates. Each entry is a plain string with `{placeholders}`
+filled in by queries/builder.py. Keep templates database-agnostic where
+possible; both Athena (Presto/Trino SQL) and most ODBC backends understand
+this style, but adjust per-backend if your DSN targets a different dialect.
+"""
+
+TEMPLATES = {
+    "daily_events": """
+        SELECT *
+        FROM {database}.events
+        WHERE {time_column} >= TIMESTAMP '{start}'
+          AND {time_column} <  TIMESTAMP '{end}'
+        {extra_filters_sql}
+        ORDER BY {time_column}
+    """,
+    "hourly_metrics": """
+        SELECT
+            date_trunc('hour', {time_column}) AS hour_bucket,
+            COUNT(*) AS row_count
+        FROM {database}.metrics
+        WHERE {time_column} >= TIMESTAMP '{start}'
+          AND {time_column} <  TIMESTAMP '{end}'
+        {extra_filters_sql}
+        GROUP BY 1
+        ORDER BY 1
+    """,
+    "weekly_rollup": """
+        SELECT
+            date_trunc('week', {time_column}) AS week_bucket,
+            COUNT(*) AS row_count
+        FROM {database}.events
+        WHERE {time_column} >= TIMESTAMP '{start}'
+          AND {time_column} <  TIMESTAMP '{end}'
+        {extra_filters_sql}
+        GROUP BY 1
+        ORDER BY 1
+    """,
+}
+
+
+def available_query_names():
+    return sorted(TEMPLATES.keys())

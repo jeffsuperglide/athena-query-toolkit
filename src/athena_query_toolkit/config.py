@@ -1,0 +1,188 @@
+"""
+Configuration model + loader.
+
+Resolves settings from (lowest to highest precedence):
+  1. built-in defaults
+  2. .env file (secrets: username/password/DSN creds)
+  3. --options TOML file (general settings)
+  4. explicit CLI overrides (passed in as kwargs by cli.py)
+"""
+
+from __future__ import annotations
+
+import os
+import tomllib  # type: ignore
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+DEFAULT_ENV_FILE = ".env"
+
+
+@dataclass
+class AthenaSettings:
+    region: str = "us-east-1"
+    workgroup: str = "primary"
+    database: str = "analytics"
+    s3_output_location: str = ""
+    aws_profile: str = ""
+
+
+@dataclass
+class OdbcSettings:
+    dsn: str = ""
+    driver: str = ""
+
+
+@dataclass
+class QuerySettings:
+    query_name: str = "daily_events"
+    time_column: str = "event_ts"
+    window_grain: str = "day"  # day | hour | week
+    extra_filters: list = field(default_factory=list)
+
+
+@dataclass
+class Credentials:
+    username: str | None = None
+    password: str | None = None
+    odbc_username: str | None = None
+    odbc_password: str | None = None
+
+
+@dataclass
+class AppConfig:
+    auth_backend: str = "athena"  # "athena" or "odbc"
+    env_file: str = DEFAULT_ENV_FILE
+    log_level: str = "INFO"
+
+    athena: AthenaSettings = field(default_factory=AthenaSettings)
+    odbc: OdbcSettings = field(default_factory=OdbcSettings)
+    query: QuerySettings = field(default_factory=QuerySettings)
+    credentials: Credentials = field(default_factory=Credentials)
+
+    @classmethod
+    def load(
+        cls,
+        options_path: str | None = None,
+        env_file: str | None = None,
+        overrides: dict | None = None,
+    ) -> AppConfig:
+        """
+        Build an AppConfig by layering: defaults -> TOML options -> env file
+        (secrets) -> explicit overrides dict.
+
+        `overrides` is a flat dict of CLI-provided values; keys map to
+        dotted paths like "athena.region" or top-level like "auth_backend".
+        Only non-None values should be included by the caller (cli.py).
+        """
+        cfg = cls()
+
+        if options_path:
+            cfg._apply_toml(Path(options_path))
+
+        resolved_env_file = env_file or cfg.env_file or DEFAULT_ENV_FILE
+        cfg.env_file = resolved_env_file
+        cfg._load_credentials_from_env(resolved_env_file)
+
+        if overrides:
+            cfg._apply_overrides(overrides)
+
+        cfg.validate()
+        return cfg
+
+    def _apply_toml(self, path: Path) -> None:
+        if not path.exists():
+            raise FileNotFoundError(f"--options TOML file not found: {path}")
+        with path.open("rb") as fh:
+            data = tomllib.load(fh)
+
+        # general table in config
+        general = data.get("general", {})
+        self.auth_backend = general.get("auth_backend", self.auth_backend)
+        self.env_file = general.get("env_file", self.env_file)
+        self.log_level = general.get("log_level", self.log_level)
+
+        # athena table in config
+        athena = data.get("athena", {})
+        self.athena = AthenaSettings(
+            region=athena.get("region", self.athena.region),
+            workgroup=athena.get("workgroup", self.athena.workgroup),
+            database=athena.get("database", self.athena.database),
+            s3_output_location=athena.get(
+                "s3_output_location", self.athena.s3_output_location
+            ),
+            aws_profile=athena.get("aws_profile", self.athena.aws_profile),
+        )
+
+        # obdc table in config
+        odbc = data.get("odbc", {})
+        self.odbc = OdbcSettings(
+            dsn=odbc.get("dsn", self.odbc.dsn),
+            driver=odbc.get("driver", self.odbc.driver),
+        )
+
+        # query table in config
+        query = data.get("query", {})
+        self.query = QuerySettings(
+            query_name=query.get("query_name", self.query.query_name),
+            time_column=query.get("time_column", self.query.time_column),
+            window_grain=query.get("window_grain", self.query.window_grain),
+            extra_filters=query.get("extra_filters", self.query.extra_filters),
+        )
+
+    def _load_credentials_from_env(self, env_file: str) -> None:
+        env_path = Path(env_file).expanduser()
+        if env_path.exists():
+            load_dotenv(dotenv_path=env_path, override=True)
+        # else: silently fall back to whatever is already in os.environ
+
+        self.credentials = Credentials(
+            username=os.getenv("AQT_USERNAME"),
+            password=os.getenv("AQT_PASSWORD"),
+            odbc_username=os.getenv("AQT_ODBC_USERNAME"),
+            odbc_password=os.getenv("AQT_ODBC_PASSWORD"),
+        )
+        if not self.odbc.dsn:
+            self.odbc.dsn = os.getenv("AQT_ODBC_DSN", "")
+        if self.athena.region == AthenaSettings().region:
+            self.athena.region = os.getenv("AQT_AWS_REGION", self.athena.region)
+        if not self.athena.aws_profile:
+            self.athena.aws_profile = os.getenv("AQT_AWS_PROFILE", "")
+
+    def _apply_overrides(self, overrides: dict) -> None:
+        for dotted_key, value in overrides.items():
+            if value is None:
+                continue
+            parts = dotted_key.split(".")
+            target = self
+            for part in parts[:-1]:
+                target = getattr(target, part)
+            setattr(target, parts[-1], value)
+
+    def validate(self) -> None:
+        if self.auth_backend not in ("athena", "odbc"):
+            raise ValueError(
+                f"auth_backend must be 'athena' or 'odbc', got {self.auth_backend!r}"
+            )
+        if self.auth_backend == "athena":
+            if not self.credentials.username or not self.credentials.password:
+                raise ValueError(
+                    "Athena auth requires AQT_USERNAME/AQT_PASSWORD "
+                    "(set in your .env file)."
+                )
+            if not self.athena.s3_output_location:
+                raise ValueError(
+                    "athena.s3_output_location must be set (query result bucket)."
+                )
+        else:
+            if not self.odbc.dsn:
+                raise ValueError("odbc.dsn (Device Service Name) must be set.")
+            if not self.credentials.odbc_username or not self.credentials.odbc_password:
+                raise ValueError(
+                    "ODBC auth requires AQT_ODBC_USERNAME/AQT_ODBC_PASSWORD."
+                )
+
+    def to_dict(self) -> dict:
+        return asdict(self)
