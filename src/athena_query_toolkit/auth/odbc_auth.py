@@ -16,13 +16,13 @@ def build_odbc_connection_string(cfg: AppConfig) -> str:
     """
     if not cfg.odbc.dsn:
         raise ValueError("odbc.dsn (Device Service Name) is required.")
-    if not cfg.credentials.odbc_username or not cfg.credentials.odbc_password:
+    if not cfg.odbc_credentials.odbc_username or not cfg.odbc_credentials.odbc_password:
         raise ValueError("ODBC username/password are required (see .env).")
 
     parts = [f"DSN={cfg.odbc.dsn}"]
     if cfg.odbc.driver:
         parts.append(f"DRIVER={cfg.odbc.driver}")
-    parts.append(f"UID={cfg.credentials.odbc_username}")
-    parts.append(f"PWD={cfg.credentials.odbc_password}")
+    parts.append(f"UID={cfg.odbc_credentials.odbc_username}")
+    parts.append(f"PWD={cfg.odbc_credentials.odbc_password}")
 
     return ";".join(parts) + ";"

@@ -5,6 +5,7 @@ Query execution via pyodbc against a Device Service Name (DSN).
 from __future__ import annotations
 
 import pandas as pd
+
 from athena_query_toolkit.auth.odbc_auth import build_odbc_connection_string
 from athena_query_toolkit.config import AppConfig
 from athena_query_toolkit.utils.logging import get_logger

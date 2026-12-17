@@ -19,14 +19,81 @@ from dotenv import load_dotenv
 
 DEFAULT_ENV_FILE = ".env"
 
+DEFAULT_REGION = "us-east-1"
+
+REGION_ENV_VARS = (
+    "AWS_DEFAULT_REGION",
+    "AQT_AWS_REGION",
+    "AWS_REGION",
+)
+
+AWS_PROFILE_ENV_VARS = (
+    "AWS_PROFILE",
+    "AQT_AWS_PROFILE",
+)
+
+ACCESS_KEY_ID_ENV_VARS = (
+    "AWS_ACCESS_KEY_ID",
+    "AQT_AWS_ACCESS_KEY_ID",
+    "AQT_USERNAME",
+)
+
+SECRET_ACCESS_KEY_ID_ENV_VARS = (
+    "AWS_SECRET_ACCESS_KEY",
+    "AQT_AWS_SECRET_ACCESS_KEY",
+    "AQT_PASSWORD",
+)
+
+SESSION_TOKEN_ENV_VARS = (
+    "AWS_SESSION_TOKEN",
+    "AQT_AWS_SESSION_TOKEN",
+)
+
+ODBC_DSN_ENV_VARS = ("AQT_ODBC_DSN",)
+ODBC_DRIVER_ENV_VARS = ("AQT_ODBC_DRIVER",)
+ODBC_USERNAME_ENV_VARS = ("AQT_ODBC_USERNAME",)
+ODBC_PASSWORD_ENV_VARS = ("AQT_ODBC_PASSWORD",)
+
+
+def _first_env(names: tuple[str, ...]) -> str | None:
+    """
+    Return the first non-empty environment variable among `names`.
+    """
+
+    for name in names:
+        if value := os.getenv(name):
+            return value
+
+
+@dataclass(frozen=True)
+class AwsCredentials:
+    access_key_id: str | None = None
+    secret_access_key: str | None = None
+    session_token: str | None = None
+
+    def __repr__(self) -> str:  # keep secrets out of logs
+        return "AwsCredentials(access_key_id=***, secret_access_key=***, session_token=***)"
+
+
+@dataclass(frozen=True)
+class OdbcCredentials:
+    odbc_username: str | None = None
+    odbc_password: str | None = None
+
+    def __repr__(self) -> str:  # keep secrets out of logs
+        return "OdbcCredentials(odbc_password=***, odbc_username=***)"
+
 
 @dataclass
 class AthenaSettings:
-    region: str = "us-east-1"
+    region: str = DEFAULT_REGION
     workgroup: str = "primary"
     database: str = "analytics"
     s3_output_location: str = ""
     aws_profile: str = ""
+    access_key_id: str | None = field(default=None, repr=False)
+    secret_access_key: str | None = field(default=None, repr=False)
+    session_token: str | None = field(default=None, repr=False)
 
 
 @dataclass
@@ -44,14 +111,6 @@ class QuerySettings:
 
 
 @dataclass
-class Credentials:
-    username: str | None = None
-    password: str | None = None
-    odbc_username: str | None = None
-    odbc_password: str | None = None
-
-
-@dataclass
 class AppConfig:
     auth_backend: str = "athena"  # "athena" or "odbc"
     env_file: str = DEFAULT_ENV_FILE
@@ -60,7 +119,7 @@ class AppConfig:
     athena: AthenaSettings = field(default_factory=AthenaSettings)
     odbc: OdbcSettings = field(default_factory=OdbcSettings)
     query: QuerySettings = field(default_factory=QuerySettings)
-    credentials: Credentials = field(default_factory=Credentials)
+    odbc_credentials: OdbcCredentials = field(default_factory=OdbcCredentials)
 
     @classmethod
     def load(
@@ -138,18 +197,28 @@ class AppConfig:
             load_dotenv(dotenv_path=env_path, override=True)
         # else: silently fall back to whatever is already in os.environ
 
-        self.credentials = Credentials(
-            username=os.getenv("AQT_USERNAME"),
-            password=os.getenv("AQT_PASSWORD"),
-            odbc_username=os.getenv("AQT_ODBC_USERNAME"),
-            odbc_password=os.getenv("AQT_ODBC_PASSWORD"),
+        # AWS / Athena: env wins over TOML; CLI overrides still win over env.
+        self.athena.region = _first_env(REGION_ENV_VARS) or self.athena.region
+        self.athena.aws_profile = (
+            _first_env(AWS_PROFILE_ENV_VARS) or self.athena.aws_profile
         )
-        if not self.odbc.dsn:
-            self.odbc.dsn = os.getenv("AQT_ODBC_DSN", "")
-        if self.athena.region == AthenaSettings().region:
-            self.athena.region = os.getenv("AQT_AWS_REGION", self.athena.region)
-        if not self.athena.aws_profile:
-            self.athena.aws_profile = os.getenv("AQT_AWS_PROFILE", "")
+        self.athena.access_key_id = (
+            _first_env(ACCESS_KEY_ID_ENV_VARS) or self.athena.access_key_id
+        )
+        self.athena.secret_access_key = (
+            _first_env(SECRET_ACCESS_KEY_ID_ENV_VARS) or self.athena.secret_access_key
+        )
+        self.athena.session_token = (
+            _first_env(SESSION_TOKEN_ENV_VARS) or self.athena.session_token
+        )
+
+        # ODBC: env wins over TOML
+        self.odbc.dsn = _first_env(ODBC_DSN_ENV_VARS) or self.odbc.dsn
+        self.odbc.driver = _first_env(ODBC_DRIVER_ENV_VARS) or self.odbc.driver
+        self.odbc_credentials = OdbcCredentials(
+            odbc_username=_first_env(ODBC_USERNAME_ENV_VARS),
+            odbc_password=_first_env(ODBC_PASSWORD_ENV_VARS),
+        )
 
     def _apply_overrides(self, overrides: dict) -> None:
         for dotted_key, value in overrides.items():
@@ -167,22 +236,31 @@ class AppConfig:
                 f"auth_backend must be 'athena' or 'odbc', got {self.auth_backend!r}"
             )
         if self.auth_backend == "athena":
-            if not self.credentials.username or not self.credentials.password:
+            a = self.athena
+            if bool(a.access_key_id) != bool(a.secret_access_key):
                 raise ValueError(
-                    "Athena auth requires AQT_USERNAME/AQT_PASSWORD "
-                    "(set in your .env file)."
+                    "Incomplete AWS credentials: set both the access key ID and "
+                    "secret access key (AQT_AWS_* or AWS_*)."
                 )
-            if not self.athena.s3_output_location:
+            if not a.s3_output_location:
                 raise ValueError(
                     "athena.s3_output_location must be set (query result bucket)."
                 )
         else:
             if not self.odbc.dsn:
-                raise ValueError("odbc.dsn (Device Service Name) must be set.")
-            if not self.credentials.odbc_username or not self.credentials.odbc_password:
+                raise ValueError("odbc.dsn (Data Source Name) must be set.")
+            c = self.odbc_credentials
+            if not c.odbc_username or not c.odbc_password:
                 raise ValueError(
                     "ODBC auth requires AQT_ODBC_USERNAME/AQT_ODBC_PASSWORD."
                 )
 
     def to_dict(self) -> dict:
-        return asdict(self)
+        data = asdict(self)
+        for key in ("access_key_id", "secret_access_key", "session_token"):
+            if data["athena"].get(key):
+                data["athena"][key] = "***"
+        if data["odbc_credentials"].get("odbc_password"):
+            data["odbc_credentials"]["odbc_password"] = "***"
+
+        return data

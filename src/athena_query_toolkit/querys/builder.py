@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from lakehouse_cli.athena_query_toolkit.queries.templates import (
+from athena_query_toolkit.querys.templates import (
     TEMPLATES,
     available_query_names,
 )

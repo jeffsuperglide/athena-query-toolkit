@@ -1,1 +1,3 @@
-"""Small shared helpers: logging setup and time-window utilities."""
+"""
+Small shared helpers: logging setup and time-window utilities.
+"""

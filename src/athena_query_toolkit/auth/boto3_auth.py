@@ -27,28 +27,12 @@ def build_boto3_session(cfg: AppConfig) -> boto3.Session:
             region_name=cfg.athena.region,
         )
 
-    access_key, secret_key, session_token = _exchange_credentials_for_session(cfg)
     return boto3.Session(
-        aws_access_key_id=access_key,
-        aws_secret_access_key=secret_key,
-        aws_session_token=session_token,
+        aws_access_key_id=cfg.athena.access_key_id,
+        aws_secret_access_key=cfg.athena.secret_access_key,
+        aws_session_token=cfg.athena.session_token,
         region_name=cfg.athena.region,
     )
-
-
-# def _exchange_credentials_for_session(cfg: AppConfig) -> tuple[str, str, str]:
-#     """
-#     Placeholder credential exchange.
-
-#     Replace this with your organization's real flow, e.g.:
-#       - call an internal auth service with cfg.credentials.username/password
-#         and receive temporary AWS creds back
-#       - or look up a Secrets Manager secret named after the username
-#     """
-#     raise NotImplementedError(
-#         "Wire up your username/password -> AWS credential exchange here. "
-#         "For local/dev use, set athena.aws_profile in config.toml instead."
-#     )
 
 
 def get_athena_client(cfg: AppConfig):

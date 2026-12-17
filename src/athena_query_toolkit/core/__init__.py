@@ -1,1 +1,3 @@
-"""Core orchestration logic, importable independently of the CLI."""
+"""
+Core orchestration logic, importable independently of the CLI.
+"""

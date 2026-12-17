@@ -1,5 +1,6 @@
 import pytest
-from athena_query_toolkit.queries.builder import build_time_window_sql
+
+from athena_query_toolkit.querys.builder import build_time_window_sql
 
 
 def test_build_time_window_sql_basic():
@@ -29,6 +30,7 @@ def test_build_time_window_sql_with_extra_filters():
 
 
 def test_build_time_window_sql_rejects_bad_end():
+    # start time > end time
     with pytest.raises(ValueError):
         build_time_window_sql(
             query_name="daily_events",

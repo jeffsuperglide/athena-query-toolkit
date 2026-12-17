@@ -158,11 +158,9 @@ def show_config(
         overrides={"auth_backend": auth_backend} if auth_backend else None,
     )
     data = cfg.to_dict()
-    data["credentials"] = {
-        k: ("***" if v else None) for k, v in data["credentials"].items()
-    }
+
     logger.info(data)
 
 
-if __name__ == "__main__":
+def main():
     app()

@@ -1,6 +1,10 @@
 from datetime import datetime
 
-from athena_query_toolkit.utils.time_windows import last_n_days, today_window, last_full_week
+from athena_query_toolkit.utils.time_windows import (
+    last_full_week,
+    last_n_days,
+    today_window,
+)
 
 
 def test_last_n_days():
