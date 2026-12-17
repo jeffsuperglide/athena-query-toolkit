@@ -4,12 +4,11 @@ Defining type options
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Annotated, TypeAlias
 
 import typer
 
-from athena_query_toolkit.queries.templates import available_query_names
+from athena_query_toolkit.querys.templates import available_query_names
 
 StartDateOption: TypeAlias = Annotated[  # noqa: UP040
     str | None,
@@ -44,7 +43,7 @@ QueryNameOption: TypeAlias = Annotated[  # noqa: UP040
 ]
 
 OptionsFile: TypeAlias = Annotated[  # noqa: UP040
-    Path | str | None,
+    str | None,
     typer.Option(
         "--options",
         help="Path to a TOML file of settings (see config.example.toml). "
@@ -53,7 +52,7 @@ OptionsFile: TypeAlias = Annotated[  # noqa: UP040
 ]
 
 EnvFileOption: TypeAlias = Annotated[  # noqa: UP040
-    Path | str | None,
+    str | None,
     typer.Option(
         "--env-file",
         help="Path to a .env file with credentials. Defaults to .env in the "
@@ -134,7 +133,7 @@ WindowGrainOption: TypeAlias = Annotated[  # noqa: UP040
 ]
 
 OutputCsvOption: TypeAlias = Annotated[  # noqa: UP040
-    Path | str | None,
+    str | None,
     typer.Option(
         "--output-csv",
         help="Write results to this CSV path instead of stdout.",

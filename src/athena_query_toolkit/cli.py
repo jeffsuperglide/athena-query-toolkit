@@ -16,6 +16,8 @@ Design notes:
 
 from __future__ import annotations
 
+import json
+
 import typer
 
 from .config import AppConfig
@@ -126,23 +128,23 @@ def query_run(
     if last_days is not None:
         start, end = last_n_days(last_days)
     if not start or not end:
-        logger.info("Provide either --start/--end or --last-days.")
+        typer.echo("Provide either --start/--end or --last-days.", err=True)
         raise typer.Exit(code=1)
 
     df = run_time_window_query(cfg, start=start, end=end, query_name=query_name)
 
     if output_csv:
         df.to_csv(output_csv, index=False)
-        logger.info(f"Wrote {len(df)} rows to {output_csv}")
+        typer.echo(f"Wrote {len(df)} rows to {output_csv}")
     else:
-        logger.info(df.to_string(index=False) if not df.empty else "No rows returned.")
+        typer.echo(df.to_string(index=False) if not df.empty else "No rows returned.")
 
 
 @query_app.command("list-templates")
 def list_templates():
     """List the available named SQL query templates."""
     for name in available_query_names():
-        logger.info(f"- {name}")
+        typer.echo(f"- {name}")
 
 
 @app.command("show-config")
@@ -151,15 +153,16 @@ def show_config(
     env_file: EnvFileOption = None,
     auth_backend: AuthBackendOption = None,
 ):
-    """Resolve and print the effective configuration (secrets redacted)."""
+    """
+    Resolve and print the effective configuration (secrets redacted).
+    """
     cfg = AppConfig.load(
         options_path=str(options) if options else None,
         env_file=str(env_file) if env_file else None,
         overrides={"auth_backend": auth_backend} if auth_backend else None,
     )
-    data = cfg.to_dict()
 
-    logger.info(data)
+    typer.echo(json.dumps(cfg.to_dict(), indent=2, default=str))
 
 
 def main():
