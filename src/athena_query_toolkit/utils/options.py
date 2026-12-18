@@ -4,9 +4,10 @@ Defining type options
 
 from __future__ import annotations
 
-from typing import Annotated, TypeAlias
+from typing import Annotated, Literal, TypeAlias
 
 import typer
+from hecdss.dss_type import DssType
 
 from athena_query_toolkit.querys.templates import available_query_names
 
@@ -39,12 +40,11 @@ QueryNameOption: TypeAlias = Annotated[  # noqa: UP040
     typer.Option(
         "--query-name",
         help=f"Named query template. One of: {', '.join(available_query_names())}",
-        rich_help_panel="Override Arguments",
     ),
 ]
 
 OptionsFile: TypeAlias = Annotated[  # noqa: UP040
-    str | None,
+    str,
     typer.Option(
         "--options",
         help="Path to a TOML file of settings (see config.example.toml). "
@@ -59,7 +59,6 @@ EnvFileOption: TypeAlias = Annotated[  # noqa: UP040
         "--env-file",
         help="Path to a .env file with credentials. Defaults to .env in the "
         "current directory, or general.env_file from --options.",
-        rich_help_panel="Override Arguments",
     ),
 ]
 
@@ -68,7 +67,6 @@ AuthBackendOption: TypeAlias = Annotated[  # noqa: UP040
     typer.Option(
         "--auth-backend",
         help="'athena' (boto3) or 'odbc' (pyodbc + DSN).  Defaults to 'athena'.",
-        rich_help_panel="Override Arguments",
     ),
 ]
 
@@ -77,7 +75,6 @@ RegionOption: TypeAlias = Annotated[  # noqa: UP040
     typer.Option(
         "--region",
         help="AWS region.  Defaults to 'us-east-1'.",
-        rich_help_panel="Override Arguments",
     ),
 ]
 
@@ -99,13 +96,29 @@ DatabaseOption: TypeAlias = Annotated[  # noqa: UP040
     ),
 ]
 
+TableNameOption: TypeAlias = Annotated[  # noqa: UP040
+    str | None,
+    typer.Option(
+        "--table-name",
+        help="Table name in the database.",
+    ),
+]
+
+TimeColumnOption: TypeAlias = Annotated[  # noqa: UP040
+    str | None,
+    typer.Option(
+        "--time-column",
+        help="Column header name for the defined table name.",
+        rich_help_panel="Override Arguments",
+    ),
+]
+
 S3OutputLocationOption: TypeAlias = Annotated[  # noqa: UP040
     str | None,
     typer.Option(
         "--s3-output-location",
         help="Required S3 bucket path when using AWS Athena to store results "
         "and metadata of every query run.",
-        rich_help_panel="Override Arguments",
     ),
 ]
 
@@ -137,24 +150,6 @@ DriverOption: TypeAlias = Annotated[  # noqa: UP040
     ),
 ]
 
-TableNameOption: TypeAlias = Annotated[  # noqa: UP040
-    str | None,
-    typer.Option(
-        "--table-name",
-        help="Table name in the database.",
-        rich_help_panel="Override Arguments",
-    ),
-]
-
-TimeColumnOption: TypeAlias = Annotated[  # noqa: UP040
-    str | None,
-    typer.Option(
-        "--time-column",
-        help="Column header name for the defined table name.",
-        rich_help_panel="Override Arguments",
-    ),
-]
-
 WindowGrainOption: TypeAlias = Annotated[  # noqa: UP040
     str | None,
     typer.Option(
@@ -168,5 +163,50 @@ OutputCsvOption: TypeAlias = Annotated[  # noqa: UP040
     typer.Option(
         "--output-csv",
         help="Write results to this CSV path instead of stdout.",
+    ),
+]
+
+DssFileOption: TypeAlias = Annotated[  # noqa: UP040
+    str,
+    typer.Option(
+        "--dssfile",
+        help="Path to a HEC-DSS file.",
+        rich_help_panel="Required Arguments",
+    ),
+]
+
+ValueColumnOption: TypeAlias = Annotated[  # noqa: UP040
+    str | None,
+    typer.Option(
+        "--value-column",
+        help="Table column header name to extract data from.",
+        rich_help_panel="Required Arguments",
+    ),
+]
+
+PathnameOption: TypeAlias = Annotated[  # noqa: UP040
+    str,
+    typer.Option(
+        "--pathname",
+        help="HEC-DSS pathname (e.g., /A/B/C//E/F/).",
+        rich_help_panel="Required Arguments",
+    ),
+]
+
+UnitsOption: TypeAlias = Annotated[  # noqa: UP040
+    str | None,
+    typer.Option(
+        "--units",
+        help="Parameter units.",
+        rich_help_panel="Required Arguments",
+    ),
+]
+
+DataTypeOption: TypeAlias = Annotated[  # noqa: UP040
+    DssType | None,
+    typer.Option(
+        "--dtype",
+        help="Parameter data type",
+        rich_help_panel="Required Arguments",
     ),
 ]
