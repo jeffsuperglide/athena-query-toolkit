@@ -8,7 +8,7 @@ this style, but adjust per-backend if your DSN targets a different dialect.
 TEMPLATES = {
     "daily_events": """
         SELECT *
-        FROM {database}.events
+        FROM {from_target}
         WHERE {time_column} >= TIMESTAMP '{start}'
           AND {time_column} <  TIMESTAMP '{end}'
         {extra_filters_sql}
@@ -18,7 +18,7 @@ TEMPLATES = {
         SELECT
             date_trunc('hour', {time_column}) AS hour_bucket,
             COUNT(*) AS row_count
-        FROM {database}.metrics
+        FROM {from_target}
         WHERE {time_column} >= TIMESTAMP '{start}'
           AND {time_column} <  TIMESTAMP '{end}'
         {extra_filters_sql}
@@ -29,7 +29,7 @@ TEMPLATES = {
         SELECT
             date_trunc('week', {time_column}) AS week_bucket,
             COUNT(*) AS row_count
-        FROM {database}.events
+        FROM {from_target}
         WHERE {time_column} >= TIMESTAMP '{start}'
           AND {time_column} <  TIMESTAMP '{end}'
         {extra_filters_sql}

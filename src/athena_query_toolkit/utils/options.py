@@ -42,6 +42,14 @@ QueryNameOption: TypeAlias = Annotated[  # noqa: UP040
     ),
 ]
 
+TableNameOption: TypeAlias = Annotated[  # noqa: UP040
+    str | None,
+    typer.Option(
+        "--table-name",
+        help="Table name in the database.",
+    ),
+]
+
 OptionsFile: TypeAlias = Annotated[  # noqa: UP040
     str | None,
     typer.Option(

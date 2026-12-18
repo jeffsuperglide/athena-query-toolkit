@@ -27,6 +27,7 @@ def run_time_window_query(
     cfg: AppConfig,
     start: str,
     end: str,
+    table_name: str | None = None,
     query_name: str | None = None,
 ) -> pd.DataFrame:
     """
@@ -34,19 +35,19 @@ def run_time_window_query(
     against whichever backend cfg.auth_backend selects, and return a
     DataFrame.
     """
-    effective_query_name = query_name or cfg.query.query_name
+    resolved_query_name = query_name or cfg.query.query_name
+    resolved_table_name = table_name or cfg.query.table_name
 
     sql = build_time_window_sql(
-        query_name=effective_query_name,
+        query_name=resolved_query_name,
         database=cfg.athena.database if cfg.auth_backend == "athena" else "dbo",
+        table_name=resolved_table_name,
         time_column=cfg.query.time_column,
         start=start,
         end=end,
         extra_filters=cfg.query.extra_filters,
     )
-    logger.info(
-        "Running query %r for window (%s, %s)", effective_query_name, start, end
-    )
+    logger.info("Running query %r for window (%s, %s)", resolved_query_name, start, end)
     logger.debug("SQL:\n%s", sql)
 
     if cfg.auth_backend == "athena":

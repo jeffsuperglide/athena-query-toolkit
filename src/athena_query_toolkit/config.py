@@ -103,8 +103,9 @@ class OdbcSettings:
 
 @dataclass
 class QuerySettings:
-    query_name: str = "daily_events"
-    time_column: str = "event_ts"
+    query_name: str = ""
+    table_name: str = ""
+    time_column: str = ""
     window_grain: str = "day"  # day | hour | week
     extra_filters: list = field(default_factory=list)
 
@@ -185,6 +186,7 @@ class AppConfig:
         query = data.get("query", {})
         self.query = QuerySettings(
             query_name=query.get("query_name", self.query.query_name),
+            table_name=query.get("table_name", self.query.table_name),
             time_column=query.get("time_column", self.query.time_column),
             window_grain=query.get("window_grain", self.query.window_grain),
             extra_filters=query.get("extra_filters", self.query.extra_filters),

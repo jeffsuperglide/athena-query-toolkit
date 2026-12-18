@@ -26,6 +26,7 @@ def _validate_identifier(value: str, field_name: str) -> None:
 def build_time_window_sql(
     query_name: str,
     database: str,
+    table_name: str,
     time_column: str,
     start: str,
     end: str,
@@ -46,6 +47,7 @@ def build_time_window_sql(
         )
 
     _validate_identifier(database, "database")
+    _validate_identifier(table_name, "table_name")
     _validate_identifier(time_column, "time_column")
 
     start_dt = datetime.fromisoformat(start)
@@ -58,9 +60,12 @@ def build_time_window_sql(
         joined = " AND ".join(extra_filters)
         extra_filters_sql = f"AND {joined}"
 
+    # join database and table name
+    from_target = ".".join(p for p in (database, table_name) if p)
+
     template = TEMPLATES[query_name]
     return template.format(
-        database=database,
+        from_target=from_target,
         time_column=time_column,
         start=start_dt.isoformat(sep=" "),
         end=end_dt.isoformat(sep=" "),

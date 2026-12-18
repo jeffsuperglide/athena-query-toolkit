@@ -39,6 +39,7 @@ from .utils.options import (
     RegionOption,
     S3OutputLocationOption,
     StartDateOption,
+    TableNameOption,
     TimeColumnOption,
     WindowGrainOption,
     WorkgroupOption,
@@ -68,6 +69,7 @@ def _build_overrides(
     driver,
     time_column,
     window_grain,
+    table_name,
 ):
     mapping = {
         "auth_backend": auth_backend,
@@ -80,6 +82,7 @@ def _build_overrides(
         "odbc.driver": driver,
         "query.time_column": time_column,
         "query.window_grain": window_grain,
+        "query.table_name": table_name,
     }
     return {k: v for k, v in mapping.items() if v is not None}
 
@@ -90,6 +93,7 @@ def query_run(
     end: EndDateOption = None,
     last_days: LastDaysOption = None,
     query_name: QueryNameOption = None,
+    table_name: TableNameOption = None,
     options: OptionsFile = None,
     env_file: EnvFileOption = None,
     auth_backend: AuthBackendOption = None,
@@ -116,6 +120,7 @@ def query_run(
         driver,
         time_column,
         window_grain,
+        table_name,
     )
 
     cfg = AppConfig.load(
@@ -131,7 +136,7 @@ def query_run(
         typer.echo("Provide either --start/--end or --last-days.", err=True)
         raise typer.Exit(code=1)
 
-    df = run_time_window_query(cfg, start=start, end=end, query_name=query_name)
+    df = run_time_window_query(cfg, start=start, end=end, table_name=table_name, query_name=query_name)
 
     if output_csv:
         df.to_csv(output_csv, index=False)
