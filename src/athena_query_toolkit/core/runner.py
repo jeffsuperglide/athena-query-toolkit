@@ -40,11 +40,11 @@ def run_time_window_query(
 
     sql = build_time_window_sql(
         query_name=resolved_query_name,
-        database=cfg.athena.database if cfg.auth_backend == "athena" else "dbo",
-        table_name=resolved_table_name,
+        database=cfg.athena.database if cfg.auth_backend == "athena" else "dbo", # TODO: check "dbo" works with odbc
         time_column=cfg.query.time_column,
         start=start,
         end=end,
+        table_name=resolved_table_name,
         extra_filters=cfg.query.extra_filters,
     )
     logger.info("Running query %r for window (%s, %s)", resolved_query_name, start, end)

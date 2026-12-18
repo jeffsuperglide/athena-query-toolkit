@@ -87,7 +87,7 @@ class OdbcCredentials:
 class AthenaSettings:
     region: str = DEFAULT_REGION
     workgroup: str = "primary"
-    database: str = "analytics"
+    database: str = ""
     s3_output_location: str = ""
     aws_profile: str = ""
     access_key_id: str | None = field(default=None, repr=False)

@@ -26,10 +26,10 @@ def _validate_identifier(value: str, field_name: str) -> None:
 def build_time_window_sql(
     query_name: str,
     database: str,
-    table_name: str,
     time_column: str,
     start: str,
     end: str,
+    table_name: str | None = None,
     extra_filters=None,
 ) -> str:
     """
@@ -47,8 +47,10 @@ def build_time_window_sql(
         )
 
     _validate_identifier(database, "database")
-    _validate_identifier(table_name, "table_name")
     _validate_identifier(time_column, "time_column")
+
+    if table_name:
+        _validate_identifier(table_name, "table_name")
 
     start_dt = datetime.fromisoformat(start)
     end_dt = datetime.fromisoformat(end)

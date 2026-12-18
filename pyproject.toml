@@ -3,7 +3,7 @@
     build-backend = "hatchling.build"
 
 [project]
-    name = "athena_query_toolkit"
+    name = "athena-query-toolkit"
     dynamic = ["version"]
     description = "Command line tools accessing Lakehouse data with options to save to HEC-DSS."
     readme = "README.md"

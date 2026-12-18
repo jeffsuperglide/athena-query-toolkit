@@ -92,19 +92,19 @@ def query_run(
     start: StartDateOption = None,
     end: EndDateOption = None,
     last_days: LastDaysOption = None,
-    query_name: QueryNameOption = None,
-    table_name: TableNameOption = None,
     options: OptionsFile = None,
+    database: DatabaseOption = None,
+    table_name: TableNameOption = None,
+    time_column: TimeColumnOption = None,
+    query_name: QueryNameOption = None,
     env_file: EnvFileOption = None,
     auth_backend: AuthBackendOption = None,
     region: RegionOption = None,
     workgroup: WorkgroupOption = None,
-    database: DatabaseOption = None,
     s3_output_location: S3OutputLocationOption = None,
     aws_profile: AwsProfileOption = None,
     dsn: DnsOption = None,
     driver: DriverOption = None,
-    time_column: TimeColumnOption = None,
     window_grain: WindowGrainOption = None,
     output_csv: OutputCsvOption = None,
 ):
@@ -136,7 +136,9 @@ def query_run(
         typer.echo("Provide either --start/--end or --last-days.", err=True)
         raise typer.Exit(code=1)
 
-    df = run_time_window_query(cfg, start=start, end=end, table_name=table_name, query_name=query_name)
+    df = run_time_window_query(
+        cfg, start=start, end=end, table_name=table_name, query_name=query_name
+    )
 
     if output_csv:
         df.to_csv(output_csv, index=False)
