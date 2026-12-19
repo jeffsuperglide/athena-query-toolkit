@@ -2,8 +2,11 @@
 DSS methods to handle writting to HEC-DSS files
 """
 
+from pathlib import Path
+
 import pandas as pd
 from hecdss.dss_type import DssType
+from hecdss.hecdss import HecDss, IrregularTimeSeries, RegularTimeSeries
 
 from athena_query_toolkit.config import AppConfig
 
@@ -58,11 +61,31 @@ def validate_dss_pathname(path: str, fix: bool = False):
 
 def to_dss(
     cfg: AppConfig,
-    dssfile: str,
-    pathname: str,
-    units: str | None,
-    dtype: DssType | None,
+    dssfile: Path | str,
     data: pd.DataFrame,
-    irregular_ts: bool,
 ):
-    pass
+    dssfile = Path(dssfile).expanduser().as_posix()
+
+    df = data.copy()
+
+    time_col = cfg.query.time_column
+    val_col = cfg.dss.value_column
+
+    df[time_col] = pd.to_datetime(df[time_col])
+    df = df.set_index(time_col).sort_index()
+
+    times = df[time_col].to_list()
+    values = df[val_col].astype(float).tolist()
+
+    tsc = RegularTimeSeries()
+    if cfg.dss.irregular_ts:
+        tsc = IrregularTimeSeries()
+
+    tsc.id = cfg.dss.pathname
+    tsc.times = times
+    tsc.values = values  # type: ignore
+    tsc.units = cfg.dss.units
+    tsc.data_type = cfg.dss.units
+
+    with HecDss(dssfile) as dss:
+        dss.put(tsc)

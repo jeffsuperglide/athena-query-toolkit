@@ -17,6 +17,7 @@ Design notes:
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import typer
 
@@ -179,8 +180,7 @@ def query_run(
 @query_app.command("to-dss")
 def query_to_dss(
     options: OptionsFile,  # required
-    pathname: PathnameOption,
-    dss_file: DssFileOption = "./athena_data.dss",
+    dss_file: DssFileOption = Path("./athena_data.dss"),
     start: StartDateOption = None,
     end: EndDateOption = None,
     last_days: LastDaysOption = None,
@@ -197,9 +197,10 @@ def query_to_dss(
     dsn: DnsOption = None,
     driver: DriverOption = None,
     window_grain: WindowGrainOption = None,
-    value_column: ValueColumnOption = None,
+    pathname: PathnameOption = None,  # required and checked in config load
     units: UnitsOption = None,
     dtype: DataTypeOption = None,
+    value_column: ValueColumnOption = None,
 ):
     df, cfg = fetch_df(
         start,
@@ -220,18 +221,14 @@ def query_to_dss(
             "driver": driver,
             "time_column": time_column,
             "window_grain": window_grain,
+            "pathname": pathname,
+            "units": units,
+            "dtype": dtype,
+            "value_column": value_column,
         },
     )
 
-    # determine from the pathname if it is irregular time series
-    is_valid, result = validate_dss_pathname(pathname, fix=True)
-    if not is_valid:
-        raise ValueError(f"Cannot write to DSS: {result}")
-
-    resolved_pathname = result
-    irregular = is_irregular_pathname(resolved_pathname)
-
-    to_dss(cfg, dss_file, pathname, units, dtype, df, irregular)
+    to_dss(cfg, dss_file, df)
 
 
 @query_app.command("list-templates")

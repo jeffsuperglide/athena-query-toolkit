@@ -17,6 +17,8 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from athena_query_toolkit.core.dss import is_irregular_pathname, validate_dss_pathname
+
 DEFAULT_ENV_FILE = ".env"
 
 DEFAULT_REGION = "us-east-1"
@@ -111,6 +113,16 @@ class QuerySettings:
 
 
 @dataclass
+class DssSettings:
+    dssfile: str = "./athena_data.dss"
+    pathname: str = ""
+    units: str = ""
+    dtype: str = ""
+    value_column: str = ""
+    irregular_ts: bool = False
+
+
+@dataclass
 class AppConfig:
     auth_backend: str = "athena"  # "athena" or "odbc"
     env_file: str = DEFAULT_ENV_FILE
@@ -120,6 +132,7 @@ class AppConfig:
     odbc: OdbcSettings = field(default_factory=OdbcSettings)
     query: QuerySettings = field(default_factory=QuerySettings)
     odbc_credentials: OdbcCredentials = field(default_factory=OdbcCredentials)
+    dss_settings: DssSettings = field(default_factory=DssSettings)
 
     @classmethod
     def load(
@@ -192,6 +205,16 @@ class AppConfig:
             extra_filters=query.get("extra_filters", self.query.extra_filters),
         )
 
+        # DSS table configs
+        dss = data.get("dss", {})
+        self.dss = DssSettings(
+            dssfile=dss.get("dssfile", self.dss.dssfile),
+            pathname=dss.get("pathname", self.dss.pathname),
+            units=dss.get("units", self.dss.units),
+            dtype=dss.get("dtype", self.dss.dtype),
+            value_column=dss.get("value_column", self.dss.value_column),
+        )
+
     def _load_credentials_from_env(self, env_file: str) -> None:
         env_path = Path(env_file).expanduser()
         if env_path.exists():
@@ -255,6 +278,18 @@ class AppConfig:
                 raise ValueError(
                     "ODBC auth requires AQT_ODBC_USERNAME/AQT_ODBC_PASSWORD."
                 )
+        if not self.dss.value_column:
+            raise ValueError(
+                "dss.value_column must be set to select data from a DataFrame."
+            )
+        if not self.dss.pathname:
+            raise ValueError("dss.pathname nust be set to save data to DSS.")
+
+        # validate dss pathname and determine if it is defined as irregular (IR)
+        is_valid, result = validate_dss_pathname(self.dss.pathname, fix=True)
+        if not is_valid:
+            raise ValueError(f"Cannot write to DSS: {result}")
+        self.dss.irregular_ts = is_irregular_pathname(result)
 
     def to_dict(self) -> dict:
         data = asdict(self)

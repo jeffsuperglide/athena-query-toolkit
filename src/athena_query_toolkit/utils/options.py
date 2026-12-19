@@ -4,6 +4,7 @@ Defining type options
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Annotated, Literal, TypeAlias
 
 import typer
@@ -167,7 +168,7 @@ OutputCsvOption: TypeAlias = Annotated[  # noqa: UP040
 ]
 
 DssFileOption: TypeAlias = Annotated[  # noqa: UP040
-    str,
+    Path,
     typer.Option(
         "--dssfile",
         help="Path to a HEC-DSS file.",
@@ -185,7 +186,7 @@ ValueColumnOption: TypeAlias = Annotated[  # noqa: UP040
 ]
 
 PathnameOption: TypeAlias = Annotated[  # noqa: UP040
-    str,
+    str | None,
     typer.Option(
         "--pathname",
         help="HEC-DSS pathname (e.g., /A/B/C//E/F/).",
