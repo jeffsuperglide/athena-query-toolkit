@@ -5,7 +5,6 @@ DSS methods to handle writting to HEC-DSS files
 from pathlib import Path
 
 import pandas as pd
-from hecdss.dss_type import DssType
 from hecdss.hecdss import HecDss, IrregularTimeSeries, RegularTimeSeries
 
 from athena_query_toolkit.config import AppConfig
@@ -85,7 +84,7 @@ def to_dss(
     tsc.times = times
     tsc.values = values  # type: ignore
     tsc.units = cfg.dss.units
-    tsc.data_type = cfg.dss.units
+    tsc.data_type = cfg.dss.dtype
 
     with HecDss(dssfile) as dss:
         dss.put(tsc)
