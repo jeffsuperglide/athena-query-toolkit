@@ -206,13 +206,15 @@ class AppConfig:
         )
 
         # DSS table configs
-        dss = data.get("dss", {})
-        self.dss = DssSettings(
-            dssfile=dss.get("dssfile", self.dss.dssfile),
-            pathname=dss.get("pathname", self.dss.pathname),
-            units=dss.get("units", self.dss.units),
-            dtype=dss.get("dtype", self.dss.dtype),
-            value_column=dss.get("value_column", self.dss.value_column),
+        dss_settings = data.get("dss", {})
+        self.dss_settings = DssSettings(
+            dssfile=dss_settings.get("dssfile", self.dss_settings.dssfile),
+            pathname=dss_settings.get("pathname", self.dss_settings.pathname),
+            units=dss_settings.get("units", self.dss_settings.units),
+            dtype=dss_settings.get("dtype", self.dss_settings.dtype),
+            value_column=dss_settings.get(
+                "value_column", self.dss_settings.value_column
+            ),
         )
 
     def _load_credentials_from_env(self, env_file: str) -> None:
@@ -278,18 +280,18 @@ class AppConfig:
                 raise ValueError(
                     "ODBC auth requires AQT_ODBC_USERNAME/AQT_ODBC_PASSWORD."
                 )
-        if not self.dss.value_column:
+        if not self.dss_settings.value_column:
             raise ValueError(
                 "dss.value_column must be set to select data from a DataFrame."
             )
-        if not self.dss.pathname:
+        if not self.dss_settings.pathname:
             raise ValueError("dss.pathname nust be set to save data to DSS.")
 
         # validate dss pathname and determine if it is defined as irregular (IR)
-        is_valid, result = validate_dss_pathname(self.dss.pathname, fix=True)
+        is_valid, result = validate_dss_pathname(self.dss_settings.pathname, fix=True)
         if not is_valid:
             raise ValueError(f"Cannot write to DSS: {result}")
-        self.dss.irregular_ts = is_irregular_pathname(result)
+        self.dss_settings.irregular_ts = is_irregular_pathname(result)
 
     def to_dict(self) -> dict:
         data = asdict(self)

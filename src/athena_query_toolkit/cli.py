@@ -22,10 +22,15 @@ from pathlib import Path
 import typer
 
 from .config import AppConfig
-from .core.dss import is_irregular_pathname, to_dss, validate_dss_pathname
-from .core.runner import run_time_window_query
+
+# from .core.dss import is_irregular_pathname, validate_dss_pathname
+from .core.dss import to_dss
+
+# from .core.runner import run_time_window_query
 from .querys.templates import available_query_names
-from .utils.logging import configure_logging, get_logger
+
+# from .utils.logging import configure_logging, get_logger
+from .utils.logging import get_logger
 from .utils.options import (
     AuthBackendOption,
     AwsProfileOption,
@@ -52,7 +57,8 @@ from .utils.options import (
     WorkgroupOption,
 )
 from .utils.shared import fetch_df
-from .utils.time_windows import last_n_days
+
+# from .utils.time_windows import last_n_days
 
 logger = get_logger(__name__)
 
@@ -228,7 +234,18 @@ def query_to_dss(
         },
     )
 
-    to_dss(cfg, dss_file, df)
+    logger.debug(f"Application configurations: {vars(cfg)}")
+
+    to_dss(
+        dss_file,
+        df,
+        time_column=cfg.query.time_column,
+        value_column=cfg.dss_settings.value_column,
+        irregular=cfg.dss_settings.irregular_ts,
+        dss_pathname=cfg.dss_settings.pathname,
+        dss_units=cfg.dss_settings.units,
+        dss_dtype=cfg.dss_settings.dtype,
+    )
 
 
 @query_app.command("list-templates")

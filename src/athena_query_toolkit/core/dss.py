@@ -7,8 +7,6 @@ from pathlib import Path
 import pandas as pd
 from hecdss.hecdss import HecDss, IrregularTimeSeries, RegularTimeSeries
 
-from athena_query_toolkit.config import AppConfig
-
 
 def is_irregular_pathname(pathname: str) -> bool:
     """
@@ -59,32 +57,34 @@ def validate_dss_pathname(path: str, fix: bool = False):
 
 
 def to_dss(
-    cfg: AppConfig,
     dssfile: Path | str,
     data: pd.DataFrame,
+    time_column: str,
+    value_column: str,
+    irregular: bool,
+    dss_pathname: str,
+    dss_units: str,
+    dss_dtype: str,
 ):
     dssfile = Path(dssfile).expanduser().as_posix()
 
     df = data.copy()
 
-    time_col = cfg.query.time_column
-    val_col = cfg.dss.value_column
+    df[time_column] = pd.to_datetime(df[time_column])
+    # df = df.set_index(time_column).sort_index()
 
-    df[time_col] = pd.to_datetime(df[time_col])
-    df = df.set_index(time_col).sort_index()
-
-    times = df[time_col].to_list()
-    values = df[val_col].astype(float).tolist()
+    times = df[time_column].to_list()
+    values = df[value_column].astype(float).tolist()
 
     tsc = RegularTimeSeries()
-    if cfg.dss.irregular_ts:
+    if irregular:
         tsc = IrregularTimeSeries()
 
-    tsc.id = cfg.dss.pathname
+    tsc.id = dss_pathname
     tsc.times = times
     tsc.values = values  # type: ignore
-    tsc.units = cfg.dss.units
-    tsc.data_type = cfg.dss.dtype
+    tsc.units = dss_units
+    tsc.data_type = dss_dtype
 
     with HecDss(dssfile) as dss:
         dss.put(tsc)

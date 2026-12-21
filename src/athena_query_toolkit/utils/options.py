@@ -5,7 +5,7 @@ Defining type options
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Annotated, Literal, TypeAlias
+from typing import Annotated, TypeAlias
 
 import typer
 from hecdss.dss_type import DssType
@@ -172,7 +172,6 @@ DssFileOption: TypeAlias = Annotated[  # noqa: UP040
     typer.Option(
         "--dssfile",
         help="Path to a HEC-DSS file.",
-        rich_help_panel="Required Arguments",
     ),
 ]
 
@@ -181,7 +180,7 @@ ValueColumnOption: TypeAlias = Annotated[  # noqa: UP040
     typer.Option(
         "--value-column",
         help="Table column header name to extract data from.",
-        rich_help_panel="Required Arguments",
+        rich_help_panel="Override Arguments",
     ),
 ]
 
@@ -190,7 +189,7 @@ PathnameOption: TypeAlias = Annotated[  # noqa: UP040
     typer.Option(
         "--pathname",
         help="HEC-DSS pathname (e.g., /A/B/C//E/F/).",
-        rich_help_panel="Required Arguments",
+        rich_help_panel="Override Arguments",
     ),
 ]
 
@@ -199,7 +198,7 @@ UnitsOption: TypeAlias = Annotated[  # noqa: UP040
     typer.Option(
         "--units",
         help="Parameter units.",
-        rich_help_panel="Required Arguments",
+        rich_help_panel="Override Arguments",
     ),
 ]
 
@@ -208,6 +207,6 @@ DataTypeOption: TypeAlias = Annotated[  # noqa: UP040
     typer.Option(
         "--dtype",
         help="Parameter data type",
-        rich_help_panel="Required Arguments",
+        rich_help_panel="Override Arguments",
     ),
 ]
