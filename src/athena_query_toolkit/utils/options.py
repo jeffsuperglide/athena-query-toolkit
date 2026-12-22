@@ -67,7 +67,7 @@ AuthBackendOption: TypeAlias = Annotated[  # noqa: UP040
     str | None,
     typer.Option(
         "--auth-backend",
-        help="'athena' (boto3) or 'odbc' (pyodbc + DSN).  Defaults to 'athena'.",
+        help="'athena' (boto3) or 'odbc' (pyodbc + DNS).  Defaults to 'athena'.",
     ),
 ]
 

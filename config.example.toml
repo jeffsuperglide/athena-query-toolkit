@@ -2,7 +2,7 @@
 # Any of these can still be overridden individually on the command line.
 
 [general]
-    auth_backend = "athena" # "athena" (boto3) or "odbc" (pyodbc + DSN)
+    auth_backend = "athena" # "athena" (boto3) or "odbc" (pyodbc + DNS)
     env_file = ".env"       # default location; can be absolute path
     log_level = "INFO"
 
@@ -14,7 +14,7 @@
     aws_profile = ""                                            # optional, leave blank to use env creds
 
 [odbc]
-    dsn = "MY_DEVICE_DSN"
+    dns = "MY_DEVICE_DNS"
     driver = ""           # optional explicit driver override
 
 [query]

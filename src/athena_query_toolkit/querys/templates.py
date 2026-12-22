@@ -2,7 +2,7 @@
 Named SQL templates. Each entry is a plain string with `{placeholders}`
 filled in by queries/builder.py. Keep templates database-agnostic where
 possible; both Athena (Presto/Trino SQL) and most ODBC backends understand
-this style, but adjust per-backend if your DSN targets a different dialect.
+this style, but adjust per-backend if your DNS targets a different dialect.
 """
 
 TEMPLATES = {

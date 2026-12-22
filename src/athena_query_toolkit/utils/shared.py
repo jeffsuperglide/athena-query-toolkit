@@ -24,7 +24,7 @@ OVERRIDE_KEYS = {
     "s3_output_location": "athena.s3_output_location",
     "aws_profile": "athena.aws_profile",
     # odbc
-    "dsn": "odbc.dsn",
+    "dns": "odbc.dns",
     "driver": "odbc.driver",
     # query
     "table_name": "query.table_name",
@@ -70,7 +70,7 @@ def fetch_df(
     # workgroup: str | None,
     # s3_output_location: str | None,
     # aws_profile: str | None,
-    # dsn: str | None,
+    # dns: str | None,
     # driver: str | None,
     # window_grain: str | None,
     # output_csv: str | None,

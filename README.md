@@ -1,6 +1,6 @@
 # athena-query-toolkit
 
-Command line tools for accessing Lakehouse data (AWS Athena or an ODBC DSN) with
+Command line tools for accessing Lakehouse data (AWS Athena or an ODBC DNS) with
 an option to save results to HEC-DSS files.
 
 The package is both:
@@ -15,8 +15,8 @@ Requires Python 3.13 or newer.
 
 - **boto3 + Athena** (`auth_backend = "athena"`, the default): AWS access keys,
   session token, or a named AWS profile, loaded from a `.env` file or the environment.
-- **pyodbc + Device Service Name (DSN)** (`auth_backend = "odbc"`): connects through an
-  ODBC driver using a configured DSN plus username/password.
+- **pyodbc + Device Service Name (DNS)** (`auth_backend = "odbc"`): connects through an
+  ODBC driver using a configured DNS plus username/password.
 
 Credentials are never passed on the command line. They live in a `.env` file
 (default `./.env`, or a path set with `--env-file` / `general.env_file`) or in the
@@ -30,7 +30,7 @@ process environment.
     # edit .env with your credentials
 
     cp config.example.toml config.toml
-    # edit config.toml with your workgroup/database/dsn/etc.
+    # edit config.toml with your workgroup/database/dns/etc.
 
     aqt query run --options config.toml --start 2026-09-01 --end 2026-09-15
 
@@ -57,7 +57,7 @@ or `--last-days N`.
 
 `--database`, `--table-name`, `--time-column`, `--query-name`, `--window-grain`,
 `--env-file`, `--auth-backend`, `--region`, `--workgroup`, `--s3-output-location`,
-`--aws-profile`, `--dns` (ODBC DSN), `--driver`.
+`--aws-profile`, `--dns` (ODBC DNS), `--driver`.
 
 ## Saving to HEC-DSS
 
@@ -98,7 +98,7 @@ Settings are resolved in this order (highest wins):
 
 1. Explicit CLI flags (e.g. `--region`, `--dns`)
 2. Environment variables / `.env` file, for region, AWS profile, AWS credentials,
-   and ODBC DSN, driver, username and password
+   and ODBC DNS, driver, username and password
 3. Values from the TOML file passed with `--options`
 4. Built-in defaults (region `us-east-1`, workgroup `primary`, backend `athena`, grain `day`)
 
@@ -108,7 +108,7 @@ Settings are resolved in this order (highest wins):
 | --- | --- |
 | Athena | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION` / `AWS_REGION`, optional `AWS_PROFILE`, `AWS_SESSION_TOKEN` |
 | Athena (alternative prefix) | `AQT_ACCESS_KEY_ID`, `AQT_SECRET_ACCESS_KEY`, `AQT_DEFAULT_REGION` / `AQT_REGION`, `AQT_PROFILE`, `AQT_SESSION_TOKEN` |
-| ODBC | `AQT_ODBC_USERNAME`, `AQT_ODBC_PASSWORD`, `AQT_ODBC_DSN`, optional `AQT_ODBC_DRIVER` |
+| ODBC | `AQT_ODBC_USERNAME`, `AQT_ODBC_PASSWORD`, `AQT_ODBC_DNS`, optional `AQT_ODBC_DRIVER` |
 
 The `AWS_*` name is checked before the `AQT_*` name. If you set an access key ID you
 must also set the secret access key.
@@ -117,7 +117,7 @@ must also set the secret access key.
 
 See `config.example.toml` for `[general]`, `[athena]`, `[odbc]` and `[query]`, plus the
 `[dss]` table above. `athena.s3_output_location` is required for the Athena backend, and
-`odbc.dsn` plus the ODBC username and password are required for the ODBC backend.
+`odbc.dns` plus the ODBC username and password are required for the ODBC backend.
 
 ## Using it as a library
 

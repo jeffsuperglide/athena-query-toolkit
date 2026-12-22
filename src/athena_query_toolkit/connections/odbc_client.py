@@ -1,5 +1,5 @@
 """
-Query execution via pyodbc against a Device Service Name (DSN).
+Query execution via pyodbc against a Device Service Name (DNS).
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ logger = get_logger(__name__)
 
 
 def run_odbc_query(cfg: AppConfig, sql: str) -> pd.DataFrame:
-    """Execute `sql` against the configured ODBC DSN and return a DataFrame."""
+    """Execute `sql` against the configured ODBC DNS and return a DataFrame."""
     try:
         import pyodbc
     except ImportError as exc:
@@ -24,7 +24,7 @@ def run_odbc_query(cfg: AppConfig, sql: str) -> pd.DataFrame:
         ) from exc
 
     conn_str = build_odbc_connection_string(cfg)
-    logger.debug("Opening ODBC connection via DSN=%s", cfg.odbc.dsn)
+    logger.debug("Opening ODBC connection via DNS=%s", cfg.odbc.dns)
 
     with pyodbc.connect(conn_str) as conn:
         return pd.read_sql(sql, conn)

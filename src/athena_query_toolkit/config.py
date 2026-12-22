@@ -3,7 +3,7 @@ Configuration model + loader.
 
 Resolves settings from (lowest to highest precedence):
   1. built-in defaults
-  2. .env file (secrets: username/password/DSN creds)
+  2. .env file (secrets: username/password/DNS creds)
   3. --options TOML file (general settings)
   4. explicit CLI overrides (passed in as kwargs by cli.py)
 """
@@ -50,7 +50,7 @@ SESSION_TOKEN_ENV_VARS = (
     "AQT_SESSION_TOKEN",
 )
 
-ODBC_DSN_ENV_VARS = ("AQT_ODBC_DSN",)
+ODBC_DNS_ENV_VARS = ("AQT_ODBC_DNS",)
 ODBC_DRIVER_ENV_VARS = ("AQT_ODBC_DRIVER",)
 ODBC_USERNAME_ENV_VARS = ("AQT_ODBC_USERNAME",)
 ODBC_PASSWORD_ENV_VARS = ("AQT_ODBC_PASSWORD",)
@@ -99,7 +99,7 @@ class AthenaSettings:
 
 @dataclass
 class OdbcSettings:
-    dsn: str = ""
+    dns: str = ""
     driver: str = ""
 
 
@@ -191,7 +191,7 @@ class AppConfig:
         # obdc table in config
         odbc = data.get("odbc", {})
         self.odbc = OdbcSettings(
-            dsn=odbc.get("dsn", self.odbc.dsn),
+            dns=odbc.get("dns", self.odbc.dns),
             driver=odbc.get("driver", self.odbc.driver),
         )
 
@@ -239,7 +239,7 @@ class AppConfig:
         )
 
         # ODBC: env wins over TOML
-        self.odbc.dsn = _first_env(ODBC_DSN_ENV_VARS) or self.odbc.dsn
+        self.odbc.dns = _first_env(ODBC_DNS_ENV_VARS) or self.odbc.dns
         self.odbc.driver = _first_env(ODBC_DRIVER_ENV_VARS) or self.odbc.driver
         self.odbc_credentials = OdbcCredentials(
             odbc_username=_first_env(ODBC_USERNAME_ENV_VARS),
@@ -273,8 +273,8 @@ class AppConfig:
                     "athena.s3_output_location must be set (query result bucket)."
                 )
         else:
-            if not self.odbc.dsn:
-                raise ValueError("odbc.dsn (Data Source Name) must be set.")
+            if not self.odbc.dns:
+                raise ValueError("odbc.dns (Data Source Name) must be set.")
             c = self.odbc_credentials
             if not c.odbc_username or not c.odbc_password:
                 raise ValueError(

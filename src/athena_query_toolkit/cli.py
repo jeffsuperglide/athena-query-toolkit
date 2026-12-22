@@ -5,11 +5,11 @@ Entry point installed as `aqt` (see pyproject.toml [project.scripts]).
 
 Design notes:
   - Individual flags exist for common settings (--auth-backend, --region,
-    --database, --dsn, --env-file, etc).
+    --database, --dns, --env-file, etc).
   - When there are too many flags to manage, pass --options pointing at a
     TOML file (see config.example.toml) instead. Any flag you also pass on
     the command line overrides the value from the TOML file.
-  - Credentials (username/password/DSN creds) always come from the .env
+  - Credentials (username/password/DNS creds) always come from the .env
     file (or process environment), never from CLI flags, to avoid leaking
     secrets into shell history / process lists.
 """
@@ -65,7 +65,7 @@ logger = get_logger(__name__)
 # Define the app and subcommands.
 app = typer.Typer(
     name="aqt",
-    help="Query AWS Athena (boto3) or an ODBC DSN (pyodbc) for time-windowed data.",
+    help="Query AWS Athena (boto3) or an ODBC DNS (pyodbc) for time-windowed data.",
     add_completion=True,
 )
 query_app = typer.Typer(help="Run and inspect time-windowed queries.")
@@ -79,7 +79,7 @@ app.add_typer(query_app, name="query")
 #     database,
 #     s3_output_location,
 #     aws_profile,
-#     dsn,
+#     dns,
 #     driver,
 #     time_column,
 #     window_grain,
@@ -92,7 +92,7 @@ app.add_typer(query_app, name="query")
 #         "athena.database": database,
 #         "athena.s3_output_location": s3_output_location,
 #         "athena.aws_profile": aws_profile,
-#         "odbc.dsn": dsn,
+#         "odbc.dns": dns,
 #         "odbc.driver": driver,
 #         "query.time_column": time_column,
 #         "query.window_grain": window_grain,
@@ -117,7 +117,7 @@ def query_run(
     workgroup: WorkgroupOption = None,
     s3_output_location: S3OutputLocationOption = None,
     aws_profile: AwsProfileOption = None,
-    dsn: DnsOption = None,
+    dns: DnsOption = None,
     driver: DriverOption = None,
     window_grain: WindowGrainOption = None,
     output_csv: OutputCsvOption = None,
@@ -130,7 +130,7 @@ def query_run(
     #     database,
     #     s3_output_location,
     #     aws_profile,
-    #     dsn,
+    #     dns,
     #     driver,
     #     time_column,
     #     window_grain,
@@ -169,7 +169,7 @@ def query_run(
             "auth_backend": auth_backend,
             "aws_profile": aws_profile,
             "s3_output_location": s3_output_location,
-            "dsn": dsn,
+            "dns": dns,
             "driver": driver,
             "time_column": time_column,
             "window_grain": window_grain,
@@ -200,7 +200,7 @@ def query_to_dss(
     workgroup: WorkgroupOption = None,
     s3_output_location: S3OutputLocationOption = None,
     aws_profile: AwsProfileOption = None,
-    dsn: DnsOption = None,
+    dns: DnsOption = None,
     driver: DriverOption = None,
     window_grain: WindowGrainOption = None,
     pathname: PathnameOption = None,  # required and checked in config load
@@ -223,7 +223,7 @@ def query_to_dss(
             "database": database,
             "s3_output_location": s3_output_location,
             "aws_profile": aws_profile,
-            "dsn": dsn,
+            "dns": dns,
             "driver": driver,
             "time_column": time_column,
             "window_grain": window_grain,
