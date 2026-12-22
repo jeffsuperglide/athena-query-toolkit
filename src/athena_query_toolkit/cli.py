@@ -17,48 +17,40 @@ Design notes:
 from __future__ import annotations
 
 import json
-from pathlib import Path
+from typing import Annotated
 
+# from pathlib import Path
 import typer
 
 from .config import AppConfig
-
-# from .core.dss import is_irregular_pathname, validate_dss_pathname
 from .core.dss import to_dss
-
-# from .core.runner import run_time_window_query
-from .querys.templates import available_query_names
-
-# from .utils.logging import configure_logging, get_logger
+from .querys.templates import available_query_names, available_query_values
 from .utils.logging import get_logger
 from .utils.options import (
     AuthBackendOption,
     AwsProfileOption,
     DatabaseOption,
-    DataTypeOption,
+    # DataTypeOption,
     DnsOption,
     DriverOption,
-    DssFileOption,
+    # DssFileOption,
     EndDateOption,
     EnvFileOption,
     LastDaysOption,
     OptionsFile,
     OutputCsvOption,
-    PathnameOption,
+    # PathnameOption,
     QueryNameOption,
     RegionOption,
     S3OutputLocationOption,
     StartDateOption,
     TableNameOption,
     TimeColumnOption,
-    UnitsOption,
-    ValueColumnOption,
-    WindowGrainOption,
+    # UnitsOption,
+    # ValueColumnOption,
     WorkgroupOption,
 )
 from .utils.shared import fetch_df
-
-# from .utils.time_windows import last_n_days
 
 logger = get_logger(__name__)
 
@@ -70,35 +62,6 @@ app = typer.Typer(
 )
 query_app = typer.Typer(help="Run and inspect time-windowed queries.")
 app.add_typer(query_app, name="query")
-
-
-# def _build_overrides(
-#     auth_backend,
-#     region,
-#     workgroup,
-#     database,
-#     s3_output_location,
-#     aws_profile,
-#     dns,
-#     driver,
-#     time_column,
-#     window_grain,
-#     table_name,
-# ):
-#     mapping = {
-#         "auth_backend": auth_backend,
-#         "athena.region": region,
-#         "athena.workgroup": workgroup,
-#         "athena.database": database,
-#         "athena.s3_output_location": s3_output_location,
-#         "athena.aws_profile": aws_profile,
-#         "odbc.dns": dns,
-#         "odbc.driver": driver,
-#         "query.time_column": time_column,
-#         "query.window_grain": window_grain,
-#         "query.table_name": table_name,
-#     }
-#     return {k: v for k, v in mapping.items() if v is not None}
 
 
 @query_app.command("run")
@@ -119,41 +82,9 @@ def query_run(
     aws_profile: AwsProfileOption = None,
     dns: DnsOption = None,
     driver: DriverOption = None,
-    window_grain: WindowGrainOption = None,
     output_csv: OutputCsvOption = None,
 ):
     """Run a named time-windowed query and print or save the results."""
-    # overrides = _build_overrides(
-    #     auth_backend,
-    #     region,
-    #     workgroup,
-    #     database,
-    #     s3_output_location,
-    #     aws_profile,
-    #     dns,
-    #     driver,
-    #     time_column,
-    #     window_grain,
-    #     table_name,
-    # )
-
-    # cfg = AppConfig.load(
-    #     options_path=str(options) if options else None,
-    #     env_file=str(env_file) if env_file else None,
-    #     overrides=overrides,
-    # )
-    # configure_logging(cfg.log_level)
-
-    # if last_days is not None:
-    #     start, end = last_n_days(last_days)
-    # if not start or not end:
-    #     typer.echo("Provide either --start/--end or --last-days.", err=True)
-    #     raise typer.Exit(code=1)
-
-    # df = run_time_window_query(
-    #     cfg, start=start, end=end, table_name=table_name, query_name=query_name
-    # )
-
     df, _ = fetch_df(
         start,
         end,
@@ -172,7 +103,6 @@ def query_run(
             "dns": dns,
             "driver": driver,
             "time_column": time_column,
-            "window_grain": window_grain,
         },
     )
 
@@ -186,7 +116,6 @@ def query_run(
 @query_app.command("to-dss")
 def query_to_dss(
     options: OptionsFile,  # required
-    dss_file: DssFileOption = Path("./athena_data.dss"),
     start: StartDateOption = None,
     end: EndDateOption = None,
     last_days: LastDaysOption = None,
@@ -202,11 +131,11 @@ def query_to_dss(
     aws_profile: AwsProfileOption = None,
     dns: DnsOption = None,
     driver: DriverOption = None,
-    window_grain: WindowGrainOption = None,
-    pathname: PathnameOption = None,  # required and checked in config load
-    units: UnitsOption = None,
-    dtype: DataTypeOption = None,
-    value_column: ValueColumnOption = None,
+    # dssfile: DssFileOption = None,
+    # pathname: PathnameOption = None,  # required and checked in config load
+    # units: UnitsOption = None,
+    # dtype: DataTypeOption = None,
+    # value_column: ValueColumnOption = None,
 ):
     df, cfg = fetch_df(
         start,
@@ -226,33 +155,48 @@ def query_to_dss(
             "dns": dns,
             "driver": driver,
             "time_column": time_column,
-            "window_grain": window_grain,
-            "pathname": pathname,
-            "units": units,
-            "dtype": dtype,
-            "value_column": value_column,
+            # "dssfile": dssfile,
+            # "pathname": pathname,
+            # "units": units,
+            # "dtype": dtype,
+            # "value_column": value_column,
         },
     )
 
     logger.debug(f"Application configurations: {vars(cfg)}")
 
-    to_dss(
-        dss_file,
-        df,
-        time_column=cfg.query.time_column,
-        value_column=cfg.dss_settings.value_column,
-        irregular=cfg.dss_settings.irregular_ts,
-        dss_pathname=cfg.dss_settings.pathname,
-        dss_units=cfg.dss_settings.units,
-        dss_dtype=cfg.dss_settings.dtype,
-    )
+    dssfile = cfg.dss_settings.dssfile
+
+    for record in cfg.dss_settings.dssrecords:
+        to_dss(
+            dssfile,
+            df,
+            time_column=cfg.query.time_column,
+            value_column=record.value_column,
+            irregular=record.irregular_ts,
+            dss_pathname=record.pathname,
+            dss_units=record.units,
+            dss_dtype=record.dtype,
+        )
 
 
 @query_app.command("list-templates")
-def list_templates():
+def list_templates(
+    with_query: Annotated[
+        bool,
+        typer.Option(
+            "--with-query",
+            is_flag=True,
+        ),
+    ] = False,
+):
     """List the available named SQL query templates."""
-    for name in available_query_names():
-        typer.echo(f"- {name}")
+    if with_query:
+        for k, v in available_query_values().items():
+            typer.echo(f"{k}: {v}")
+    else:
+        for name in available_query_names():
+            typer.echo(f"- {name}")
 
 
 @app.command("show-config")

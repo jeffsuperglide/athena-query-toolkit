@@ -4,7 +4,6 @@ Defining type options
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Annotated, TypeAlias
 
 import typer
@@ -40,7 +39,7 @@ QueryNameOption: TypeAlias = Annotated[  # noqa: UP040
     str | None,
     typer.Option(
         "--query-name",
-        help=f"Named query template. One of: {', '.join(available_query_names())}",
+        help=f"Named query template. One of: {', '.join(available_query_names())}", # type: ignore
     ),
 ]
 
@@ -168,7 +167,7 @@ OutputCsvOption: TypeAlias = Annotated[  # noqa: UP040
 ]
 
 DssFileOption: TypeAlias = Annotated[  # noqa: UP040
-    Path,
+    str | None,
     typer.Option(
         "--dssfile",
         help="Path to a HEC-DSS file.",

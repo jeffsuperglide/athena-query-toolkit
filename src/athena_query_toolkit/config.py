@@ -11,10 +11,12 @@ Resolves settings from (lowest to highest precedence):
 from __future__ import annotations
 
 import os
-import tomllib  # type: ignore
-from dataclasses import asdict, dataclass, field
+import tomllib
+from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
+from typing import Any
 
+import typer
 from dotenv import load_dotenv
 
 from athena_query_toolkit.core.dss import is_irregular_pathname, validate_dss_pathname
@@ -113,13 +115,33 @@ class QuerySettings:
 
 
 @dataclass
-class DssSettings:
-    dssfile: str = "./athena_data.dss"
+class DssRecord:
     pathname: str = ""
     units: str = ""
     dtype: str = ""
     value_column: str = ""
     irregular_ts: bool = False
+    is_valid: bool = False
+
+    def get(self, name: str, default: Any = None) -> Any:
+        if name in {f.name for f in fields(self)}:
+            return getattr(self, name)
+        return default
+
+    # Optional: dict-style access, e.g. rec["units"]
+    def __getitem__(self, name: str) -> Any:
+        if name in {f.name for f in fields(self)}:
+            return getattr(self, name)
+        raise KeyError(name)
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+@dataclass
+class DssSettings:
+    dssfile: str = "./athena_data.dss"
+    dssrecords: list[DssRecord] = field(default_factory=list)
 
 
 @dataclass
@@ -209,12 +231,7 @@ class AppConfig:
         dss_settings = data.get("dss", {})
         self.dss_settings = DssSettings(
             dssfile=dss_settings.get("dssfile", self.dss_settings.dssfile),
-            pathname=dss_settings.get("pathname", self.dss_settings.pathname),
-            units=dss_settings.get("units", self.dss_settings.units),
-            dtype=dss_settings.get("dtype", self.dss_settings.dtype),
-            value_column=dss_settings.get(
-                "value_column", self.dss_settings.value_column
-            ),
+            dssrecords=[DssRecord(**r) for r in dss_settings.get("records", [])],
         )
 
     def _load_credentials_from_env(self, env_file: str) -> None:
@@ -280,18 +297,19 @@ class AppConfig:
                 raise ValueError(
                     "ODBC auth requires AQT_ODBC_USERNAME/AQT_ODBC_PASSWORD."
                 )
-        if not self.dss_settings.value_column:
-            raise ValueError(
-                "dss.value_column must be set to select data from a DataFrame."
-            )
-        if not self.dss_settings.pathname:
-            raise ValueError("dss.pathname nust be set to save data to DSS.")
 
-        # validate dss pathname and determine if it is defined as irregular (IR)
-        is_valid, result = validate_dss_pathname(self.dss_settings.pathname, fix=True)
-        if not is_valid:
-            raise ValueError(f"Cannot write to DSS: {result}")
-        self.dss_settings.irregular_ts = is_irregular_pathname(result)
+        # validate the dss records
+        for r, record in enumerate(self.dss_settings.dssrecords):
+            if pathname := record.get("pathname"):
+                is_valid, result = validate_dss_pathname(pathname, fix=False)
+
+                if is_valid:
+                    irregular = is_irregular_pathname(result)
+                    self.dss_settings.dssrecords[r].pathname = result
+                    self.dss_settings.dssrecords[r].is_valid = is_valid
+                    self.dss_settings.dssrecords[r].irregular_ts = irregular
+                else:
+                    typer.secho(f"{result}\n{record.to_dict()}", fg=typer.colors.RED, bold=True)
 
     def to_dict(self) -> dict:
         data = asdict(self)

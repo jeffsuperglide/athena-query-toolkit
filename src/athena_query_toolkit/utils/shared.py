@@ -31,10 +31,7 @@ OVERRIDE_KEYS = {
     "time_column": "query.time_column",
     "window_grain": "query.window_grain",
     # dss
-    "pathname": "dss.pathname",
-    "units": "dss.units",
-    "dtype": "dss.dtype",
-    "value_column": "dss.value_column",
+    "dssfile": "dss.dssfile",
 }
 
 

@@ -41,3 +41,7 @@ TEMPLATES = {
 
 def available_query_names():
     return sorted(TEMPLATES.keys())
+
+
+def available_query_values():
+    return TEMPLATES
