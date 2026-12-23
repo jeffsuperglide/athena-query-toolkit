@@ -13,9 +13,9 @@
             "cwd": "${workspaceFolder}",
             "args": [
                 "aqt",
-                "show-config",
-                "--options",
-                "./config.example.toml"
+                "query",
+                "list-templates",
+                "--with-sql"
             ]
         }
     ]

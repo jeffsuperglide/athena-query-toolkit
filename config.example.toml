@@ -21,5 +21,20 @@
     query_name = "daily_events"
     table_name = "scada"
     time_column = "time"
-    window_grain = "day"        # day | hour | week
-    extra_filters = []          # list of raw SQL predicate strings
+    # window_grain = "day"        # day | hour | week
+    extra_filters = [] # list of raw SQL predicate strings
+
+[dss]
+    dssfile = "./test.dss"
+
+[[dss.records]]
+    pathname = "/A/B/C//E/F/" # Dpart will need a check for 'IR' if irregular
+    units = "ft"
+    dtype = "INST-VAL"
+    value_column = "col1"
+
+[[dss.records]]
+    pathname = "/A/B/C//E/F/" # Dpart will need a check for 'IR' if irregular
+    units = "cfs"
+    dtype = "INST-VAL"
+    value_column = "col2"
