@@ -1,5 +1,5 @@
 """
-DSS methods to handle writting to HEC-DSS files
+DSS methods to handle writing to HEC-DSS files.
 """
 
 from pathlib import Path
@@ -10,7 +10,18 @@ from hecdss.hecdss import HecDss, IrregularTimeSeries, RegularTimeSeries
 
 def is_irregular_pathname(pathname: str) -> bool:
     """
-    True if the E part (time interval) is an irregular interval, e.g. 'IR-DAY'.
+    Check whether a pathname describes an irregular time series.
+
+    Parameters
+    ----------
+    pathname : str
+        HEC-DSS pathname ``/A/B/C/D/E/F/``.
+
+    Returns
+    -------
+    bool
+        True if the E part (time interval) starts with ``IR``, e.g.
+        ``IR-DAY``.
     """
 
     parts = pathname.split("/")[1:-1]  # A..F
@@ -19,9 +30,21 @@ def is_irregular_pathname(pathname: str) -> bool:
 
 def validate_dss_pathname(path: str, fix: bool = False):
     """
-    Validate a HEC-DSS pathname: /A/B/C/D/E/F/
-    Returns (is_valid, result), where result is the (possibly fixed) pathname
-    if valid, or an error message if not.
+    Validate a HEC-DSS pathname of the form ``/A/B/C/D/E/F/``.
+
+    Parameters
+    ----------
+    path : str
+        Pathname to validate.
+    fix : bool, default False
+        If True, add a missing leading or trailing slash instead of
+        reporting it as an error.
+
+    Returns
+    -------
+    tuple of (bool, str)
+        ``(is_valid, result)``. ``result`` is the (possibly fixed) pathname
+        when valid, or an error message when not.
     """
 
     if not isinstance(path, str) or not path.strip():
@@ -66,6 +89,29 @@ def to_dss(
     dss_units: str,
     dss_dtype: str,
 ):
+    """
+    Write one column of a DataFrame to a HEC-DSS file as a time series.
+
+    Parameters
+    ----------
+    dssfile : pathlib.Path or str
+        Destination DSS file. ``~`` is expanded.
+    data : pandas.DataFrame
+        Source data. It is copied, not modified.
+    time_column : str
+        Column holding timestamps. Values are converted with
+        ``pandas.to_datetime``.
+    value_column : str
+        Column holding values. Values are cast to float.
+    irregular : bool
+        If True, write an irregular time series; otherwise a regular one.
+    dss_pathname : str
+        HEC-DSS pathname used as the record ID.
+    dss_units : str
+        Units of the values, e.g. ``"cfs"``.
+    dss_dtype : str
+        HEC-DSS data type, e.g. ``"INST-VAL"``.
+    """
     dssfile = Path(dssfile).expanduser().as_posix()
 
     df = data.copy()

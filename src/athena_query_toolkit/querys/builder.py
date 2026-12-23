@@ -19,6 +19,25 @@ _ALLOWED_IDENTIFIER_CHARS = set(
 
 
 def _normalize_tables(table_name: list[str] | None) -> list[str]:
+    """
+    Normalize and validate table names.
+
+    Parameters
+    ----------
+    table_name : list of str or str, optional
+        One table name or a list of them.
+
+    Returns
+    -------
+    list of str
+        Validated table names; empty if none were given.
+
+    Raises
+    ------
+    ValueError
+        If any name contains characters other than letters, digits or
+        underscore.
+    """
     if not table_name:
         return []
     tables: list[str] = (
@@ -31,10 +50,38 @@ def _normalize_tables(table_name: list[str] | None) -> list[str]:
 
 
 def _dtf(ts: datetime):
+    """
+    Format a datetime for a SQL ``TIMESTAMP`` literal.
+
+    Parameters
+    ----------
+    ts : datetime
+        Timestamp to format.
+
+    Returns
+    -------
+    str
+        ``YYYY-MM-DD HH:MM:SS``. Time zone and sub-second parts are dropped.
+    """
     return ts.strftime("%Y-%m-%d %H:%M:%S")
 
 
 def _validate_identifier(value: str, field_name: str) -> None:
+    """
+    Ensure a value is safe to interpolate as a SQL identifier.
+
+    Parameters
+    ----------
+    value : str
+        Identifier to check. Only letters, digits and underscore are allowed.
+    field_name : str
+        Name used in the error message.
+
+    Raises
+    ------
+    ValueError
+        If ``value`` is empty or contains a disallowed character.
+    """
     if not value or any(ch not in _ALLOWED_IDENTIFIER_CHARS for ch in value):
         raise ValueError(f"Invalid {field_name!r}: {value!r}")
 
@@ -50,13 +97,46 @@ def build_time_window_sql(
     extra_filters=None,
 ) -> str:
     """
-    Render a named SQL template for the [start, end) time window.
+    Render a named SQL template for the ``[start, end)`` time window.
 
-    `start`/`end` must be ISO-8601-ish strings parseable by
-    datetime.fromisoformat (e.g. "2026-09-01" or "2026-09-01T00:00:00").
-    `extra_filters` are raw SQL predicate fragments (e.g. "region = 'us'")
-    that get AND-ed onto the WHERE clause -- caller is responsible for only
-    sourcing these from trusted config, not raw user text.
+    Parameters
+    ----------
+    query_name : str
+        Key in ``TEMPLATES``. Names ending in ``_join`` need two or more
+        tables.
+    database : str
+        Database (schema) name. Validated as an identifier.
+    time_column : str
+        Timestamp column used for the window filter.
+    join_column : str
+        Column used in ``USING (...)`` for joins. Falls back to
+        ``time_column`` when empty.
+    start : datetime
+        Inclusive window start.
+    end : datetime
+        Exclusive window end. Must be after ``start``.
+    table_name : list of str, optional
+        Tables to query. The first is the ``FROM`` target; the rest are
+        joined to it.
+    extra_filters : list of str, optional
+        Raw SQL predicate fragments (e.g. ``"region = 'us'"``) that are
+        AND-ed onto the ``WHERE`` clause.
+
+    Returns
+    -------
+    str
+        The rendered SQL statement.
+
+    Raises
+    ------
+    ValueError
+        If the query name is unknown, an identifier is invalid, a join query
+        has fewer than two tables, or ``end`` is not after ``start``.
+
+    Warnings
+    --------
+    ``extra_filters`` are inserted as-is. Only source them from trusted
+    configuration, never from raw user input.
     """
 
     if query_name not in TEMPLATES:

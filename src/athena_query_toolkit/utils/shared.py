@@ -38,6 +38,21 @@ OVERRIDE_KEYS = {
 
 
 def build_overrides(**params):
+    """
+    Map flat CLI parameter names to dotted config paths.
+
+    Parameters
+    ----------
+    **params
+        CLI values keyed by parameter name. Keys must appear in
+        `OVERRIDE_KEYS`. ``None`` values are skipped.
+
+    Returns
+    -------
+    dict or None
+        Mapping of dotted config path to value, or None when nothing
+        remains. Unmapped keys are skipped with a warning.
+    """
     out: dict[str, Any] = {}
     for k, v in params.items():
         if v is None:
@@ -75,6 +90,38 @@ def fetch_df(
     # output_csv: str | None,
     **overrides: dict,
 ):
+    """
+    Load configuration, resolve the time window and run the query.
+
+    Parameters
+    ----------
+    start, end : datetime or None
+        Explicit window bounds. Ignored for ``start`` when ``last_days`` is
+        given; ``end`` is then used as the window end.
+    last_days : int or None
+        If set, use the last N days instead of an explicit start.
+    options : str
+        Path to the TOML options file.
+    table_name : list of str or None
+        Tables to query. Falls back to the config value.
+    query_name : str or None
+        SQL template name. Falls back to the config value.
+    env_file : str or None
+        Path to the ``.env`` file with credentials.
+    **overrides
+        Config overrides passed to `AppConfig.load`.
+
+    Returns
+    -------
+    tuple of (pandas.DataFrame, AppConfig)
+        Query results and the resolved configuration.
+
+    Raises
+    ------
+    typer.Exit
+        With code 1 if neither ``start``/``end`` nor ``last_days`` yields a
+        window.
+    """
     cfg = AppConfig.load(
         options_path=str(options) if options else None,
         env_file=str(env_file) if env_file else None,
