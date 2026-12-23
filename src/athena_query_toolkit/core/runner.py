@@ -33,9 +33,31 @@ def run_time_window_query(
     query_name: str | None = None,
 ) -> pd.DataFrame:
     """
-    Build the SQL for the requested time window and named query, execute it
-    against whichever backend cfg.auth_backend selects, and return a
-    DataFrame.
+    Build and run a named time-windowed query.
+
+    Parameters
+    ----------
+    cfg : AppConfig
+        Resolved configuration. ``cfg.auth_backend`` selects the backend.
+    start : datetime
+        Inclusive window start.
+    end : datetime
+        Exclusive window end. Must be after ``start``.
+    table_name : list of str, optional
+        Tables to query. Defaults to ``cfg.query.table_name``.
+    query_name : str, optional
+        Name of the SQL template. Defaults to ``cfg.query.query_name``.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Query results.
+
+    Raises
+    ------
+    ValueError
+        If ``cfg.auth_backend`` is not ``"athena"`` or ``"odbc"``, or if
+        the SQL builder rejects the inputs.
     """
     resolved_query_name = query_name or cfg.query.query_name
     resolved_table_name = table_name or cfg.query.table_name
