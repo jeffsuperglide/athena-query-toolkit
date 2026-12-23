@@ -11,8 +11,26 @@ def build_odbc_connection_string(cfg: AppConfig) -> str:
     """
     Build a DNS-based ODBC connection string.
 
-    Example result:
-        "DNS=MY_DEVICE_DNS;UID=my_odbc_user;PWD=***;"
+    Parameters
+    ----------
+    cfg : AppConfig
+        Resolved configuration. Uses ``cfg.odbc.dns``, ``cfg.odbc.driver``
+        (optional) and ``cfg.odbc_credentials``.
+
+    Returns
+    -------
+    str
+        Semicolon-delimited connection string, e.g.
+        ``"DNS=MY_DEVICE_DNS;UID=my_odbc_user;PWD=***;"``.
+
+    Raises
+    ------
+    ValueError
+        If the DNS, username or password is missing.
+
+    Notes
+    -----
+    The returned string contains the plaintext password. Do not log it.
     """
     if not cfg.odbc.dns:
         raise ValueError("odbc.dns (Device Service Name) is required.")

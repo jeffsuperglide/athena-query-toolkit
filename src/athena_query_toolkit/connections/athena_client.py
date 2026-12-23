@@ -20,13 +20,36 @@ TERMINAL_STATES = {"SUCCEEDED", "FAILED", "CANCELLED"}
 
 
 class AthenaQueryError(RuntimeError):
-    pass
+    """Raised when an Athena query fails, is cancelled, or times out."""
 
 
 def run_athena_query(
     cfg: AppConfig, sql: str, timeout_seconds: int = 300
 ) -> pd.DataFrame:
-    """Execute `sql` against Athena and return the results as a DataFrame."""
+    """
+    Execute SQL against Athena and return the results.
+
+    Parameters
+    ----------
+    cfg : AppConfig
+        Resolved configuration (database, workgroup, S3 output location and
+        AWS credentials).
+    sql : str
+        SQL statement to execute.
+    timeout_seconds : int, default 300
+        Maximum time to wait for the query to reach a terminal state.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Query results. Values are returned as strings (Athena's
+        ``VarCharValue``), or ``None`` for nulls.
+
+    Raises
+    ------
+    AthenaQueryError
+        If the query does not succeed or the timeout is exceeded.
+    """
     client = get_athena_client(cfg)
 
     logger.debug("Starting Athena query execution")
@@ -48,6 +71,28 @@ def run_athena_query(
 
 
 def _wait_for_completion(client, query_execution_id: str, timeout_seconds: int) -> str:
+    """
+    Poll Athena until the query reaches a terminal state.
+
+    Parameters
+    ----------
+    client : botocore.client.BaseClient
+        Athena client.
+    query_execution_id : str
+        ID returned by ``start_query_execution``.
+    timeout_seconds : int
+        Maximum seconds to poll, counted in `POLL_INTERVAL_SECONDS` steps.
+
+    Returns
+    -------
+    str
+        Final state: ``SUCCEEDED``, ``FAILED`` or ``CANCELLED``.
+
+    Raises
+    ------
+    AthenaQueryError
+        If no terminal state is reached before the timeout.
+    """
     elapsed = 0.0
     while elapsed < timeout_seconds:
         resp = client.get_query_execution(QueryExecutionId=query_execution_id)
@@ -60,6 +105,22 @@ def _wait_for_completion(client, query_execution_id: str, timeout_seconds: int) 
 
 
 def _fetch_results_as_dataframe(client, query_execution_id: str) -> pd.DataFrame:
+    """
+    Page through Athena results and build a DataFrame.
+
+    Parameters
+    ----------
+    client : botocore.client.BaseClient
+        Athena client.
+    query_execution_id : str
+        ID of a succeeded query execution.
+
+    Returns
+    -------
+    pandas.DataFrame
+        One column per result column (using the column label). The header
+        row Athena includes on the first page is dropped.
+    """
     paginator = client.get_paginator("get_query_results")
     rows = []
     columns = []

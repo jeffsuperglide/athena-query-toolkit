@@ -18,8 +18,19 @@ def build_boto3_session(cfg: AppConfig) -> boto3.Session:
     """
     Build a boto3 Session for Athena access.
 
-    If `athena.aws_profile` is set, prefer that (local dev convenience).
-    Otherwise, fall back to exchanging username/password for credentials.
+    Parameters
+    ----------
+    cfg : AppConfig
+        Resolved configuration. Uses ``cfg.athena.aws_profile``, the access
+        key / secret / session token, and ``cfg.athena.region``.
+
+    Returns
+    -------
+    boto3.Session
+        A session built from the named profile when ``athena.aws_profile``
+        is set (local dev convenience); otherwise from the explicit access
+        key, secret key and session token in the config. If none are set,
+        boto3's default credential chain applies.
     """
     if cfg.athena.aws_profile:
         return boto3.Session(
@@ -36,6 +47,19 @@ def build_boto3_session(cfg: AppConfig) -> boto3.Session:
 
 
 def get_athena_client(cfg: AppConfig):
+    """
+    Create a boto3 Athena client.
+
+    Parameters
+    ----------
+    cfg : AppConfig
+        Resolved configuration; see `build_boto3_session`.
+
+    Returns
+    -------
+    botocore.client.BaseClient
+        An ``athena`` service client in ``cfg.athena.region``.
+    """
     session = build_boto3_session(cfg)
 
     return session.client("athena", region_name=cfg.athena.region)
