@@ -10,6 +10,8 @@ High-level entry points meant for both the CLI and direct library import.
 
 from __future__ import annotations
 
+from datetime import datetime
+
 import pandas as pd
 
 from athena_query_toolkit.config import AppConfig
@@ -25,8 +27,8 @@ logger = get_logger(__name__)
 
 def run_time_window_query(
     cfg: AppConfig,
-    start: str,
-    end: str,
+    start: datetime,
+    end: datetime,
     table_name: str | None = None,
     query_name: str | None = None,
 ) -> pd.DataFrame:

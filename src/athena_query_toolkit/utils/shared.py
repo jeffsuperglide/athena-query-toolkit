@@ -3,6 +3,7 @@ Methods or options shared between cli commands and/or subcommands.
 """
 
 import logging
+from datetime import datetime
 from typing import Any
 
 import typer
@@ -53,8 +54,8 @@ def build_overrides(**params):
 
 
 def fetch_df(
-    start: str | None,
-    end: str | None,
+    start: datetime | None,
+    end: datetime | None,
     last_days: int | None,
     options: str,
     # database: str | None,
@@ -81,7 +82,7 @@ def fetch_df(
     configure_logging(cfg.log_level)
 
     if last_days is not None:
-        start, end = last_n_days(last_days)
+        start, end = last_n_days(last_days, end)
     if not start or not end:
         typer.echo("Provide either --start/--end or --last-days.", err=True)
         raise typer.Exit(code=1)

@@ -18,6 +18,10 @@ _ALLOWED_IDENTIFIER_CHARS = set(
 )
 
 
+def _dtf(ts: datetime):
+    return ts.strftime("%Y-%m-%d %H:%M:%S")
+
+
 def _validate_identifier(value: str, field_name: str) -> None:
     if not value or any(ch not in _ALLOWED_IDENTIFIER_CHARS for ch in value):
         raise ValueError(f"Invalid {field_name!r}: {value!r}")
@@ -27,8 +31,8 @@ def build_time_window_sql(
     query_name: str,
     database: str,
     time_column: str,
-    start: str,
-    end: str,
+    start: datetime,
+    end: datetime,
     table_name: str | None = None,
     extra_filters=None,
 ) -> str:
@@ -52,9 +56,7 @@ def build_time_window_sql(
     if table_name:
         _validate_identifier(table_name, "table_name")
 
-    start_dt = datetime.fromisoformat(start)
-    end_dt = datetime.fromisoformat(end)
-    if end_dt <= start_dt:
+    if end <= start:
         raise ValueError(f"end ({end}) must be after start ({start})")
 
     extra_filters_sql = ""
@@ -69,7 +71,7 @@ def build_time_window_sql(
     return template.format(
         from_target=from_target,
         time_column=time_column,
-        start=start_dt.isoformat(sep=" "),
-        end=end_dt.isoformat(sep=" "),
+        start=_dtf(start),
+        end=_dtf(end),
         extra_filters_sql=extra_filters_sql,
     ).strip()

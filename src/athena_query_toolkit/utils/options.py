@@ -4,6 +4,7 @@ Defining type options
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Annotated, TypeAlias
 
 import typer
@@ -12,18 +13,20 @@ from hecdss.dss_type import DssType
 from athena_query_toolkit.querys.templates import available_query_names
 
 StartDateOption: TypeAlias = Annotated[  # noqa: UP040
-    str | None,
+    datetime | None,
     typer.Option(
         "--start",
-        help="Window start, ISO format, " "YYYY-MM-DDTHH:MM, 'YYYY-MM-DD HH:MM'.",
+        help="Window start, ISO format.",
+        formats=["%Y-%m-%d", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M:%S"],
     ),
 ]
 
 EndDateOption: TypeAlias = Annotated[  # noqa: UP040
-    str | None,
+    datetime | None,
     typer.Option(
         "--end",
-        help="Window end, ISO format, " "YYYY-MM-DDTHH:MM, 'YYYY-MM-DD HH:MM'.",
+        help="Window end, ISO format.",
+        formats=["%Y-%m-%d", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M:%S"],
     ),
 ]
 
@@ -39,7 +42,7 @@ QueryNameOption: TypeAlias = Annotated[  # noqa: UP040
     str | None,
     typer.Option(
         "--query-name",
-        help=f"Named query template. One of: {', '.join(available_query_names())}", # type: ignore
+        help=f"Named query template. One of: {', '.join(available_query_names())}",  # type: ignore
     ),
 ]
 
