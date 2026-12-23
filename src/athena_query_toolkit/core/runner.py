@@ -29,7 +29,7 @@ def run_time_window_query(
     cfg: AppConfig,
     start: datetime,
     end: datetime,
-    table_name: str | None = None,
+    table_name: list[str] | None = None,
     query_name: str | None = None,
 ) -> pd.DataFrame:
     """
@@ -42,8 +42,11 @@ def run_time_window_query(
 
     sql = build_time_window_sql(
         query_name=resolved_query_name,
-        database=cfg.athena.database if cfg.auth_backend == "athena" else "dbo", # TODO: check "dbo" works with odbc
+        database=(
+            cfg.athena.database if cfg.auth_backend == "athena" else "dbo"
+        ),  # TODO: check "dbo" works with odbc
         time_column=cfg.query.time_column,
+        join_column=cfg.query.join_column,
         start=start,
         end=end,
         table_name=resolved_table_name,

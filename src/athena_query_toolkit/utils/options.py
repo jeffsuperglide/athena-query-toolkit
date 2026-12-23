@@ -100,7 +100,7 @@ DatabaseOption: TypeAlias = Annotated[  # noqa: UP040
 ]
 
 TableNameOption: TypeAlias = Annotated[  # noqa: UP040
-    str | None,
+    list[str] | None,
     typer.Option(
         "--table-name",
         help="Table name in the database.",
@@ -111,6 +111,15 @@ TimeColumnOption: TypeAlias = Annotated[  # noqa: UP040
     str | None,
     typer.Option(
         "--time-column",
+        help="Column header name for the defined table name.",
+        rich_help_panel="Override Arguments",
+    ),
+]
+
+JoinColumnOption: TypeAlias = Annotated[  # noqa: UP040
+    str | None,
+    typer.Option(
+        "--join-column",
         help="Column header name for the defined table name.",
         rich_help_panel="Override Arguments",
     ),
@@ -150,14 +159,6 @@ DriverOption: TypeAlias = Annotated[  # noqa: UP040
         "--driver",
         help="ODBC Driver.",
         rich_help_panel="Override Arguments",
-    ),
-]
-
-WindowGrainOption: TypeAlias = Annotated[  # noqa: UP040
-    str | None,
-    typer.Option(
-        "--window-grain",
-        help="TBD",
     ),
 ]
 

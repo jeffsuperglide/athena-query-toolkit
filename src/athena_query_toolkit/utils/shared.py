@@ -30,6 +30,7 @@ OVERRIDE_KEYS = {
     # query
     "table_name": "query.table_name",
     "time_column": "query.time_column",
+    "join_column": "query.join_column",
     "window_grain": "query.window_grain",
     # dss
     "dssfile": "dss.dssfile",
@@ -59,7 +60,7 @@ def fetch_df(
     last_days: int | None,
     options: str,
     # database: str | None,
-    table_name: str | None,
+    table_name: list[str] | None,
     # time_column: str | None,
     query_name: str | None,
     env_file: str | None,

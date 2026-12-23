@@ -108,9 +108,9 @@ class OdbcSettings:
 @dataclass
 class QuerySettings:
     query_name: str = ""
-    table_name: str = ""
+    table_name: list[str] = field(default_factory=list)
     time_column: str = ""
-    window_grain: str = "day"  # day | hour | week
+    join_column: str = ""
     extra_filters: list = field(default_factory=list)
 
 
@@ -223,7 +223,7 @@ class AppConfig:
             query_name=query.get("query_name", self.query.query_name),
             table_name=query.get("table_name", self.query.table_name),
             time_column=query.get("time_column", self.query.time_column),
-            window_grain=query.get("window_grain", self.query.window_grain),
+            join_column=query.get("join_column", self.query.join_column),
             extra_filters=query.get("extra_filters", self.query.extra_filters),
         )
 

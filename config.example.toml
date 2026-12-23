@@ -19,9 +19,9 @@
 
 [query]
     query_name = "daily_events"
-    table_name = "scada"
+    table_name = ["scada"]
     time_column = "time"
-    # window_grain = "day"        # day | hour | week
+    # join_column = "time"    # defaults to time_column
     extra_filters = [] # list of raw SQL predicate strings
 
 [dss]
