@@ -29,7 +29,7 @@ jobs:
           enable-cache: false
 
       - name: Build docs with pdoc
-        run: uv run --with pdoc pdoc --output-directory ./docs/ athena_query_toolkit
+        run: uv run --with pdoc pdoc --output-directory ./docs/ --docformat numpy athena_query_toolkit
 
       - uses: actions/upload-pages-artifact@v5
         with:
