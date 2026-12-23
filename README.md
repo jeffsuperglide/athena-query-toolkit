@@ -42,7 +42,7 @@ pass overrides the value from the TOML file.
 | Command | Purpose |
 | --- | --- |
 | `aqt query run` | Run a named time-windowed query and print the result, or write it to CSV with `--output-csv`. |
-| `aqt query to-dss` | Run the query and write the result to a HEC-DSS file (default `./athena_data.dss`). |
+| `aqt query to-dss` | Run the query and write the result to a HEC-DSS file. |
 | `aqt query list-templates` | List the available named SQL query templates. |
 | `aqt show-config` | Print the resolved configuration as JSON, with secrets redacted. |
 
