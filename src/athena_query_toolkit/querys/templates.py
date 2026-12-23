@@ -6,6 +6,15 @@ this style, but adjust per-backend if your DNS targets a different dialect.
 """
 
 TEMPLATES = {
+    "daily_events_join": """
+        SELECT *
+        FROM {from_target}
+        {joins_sql}
+        WHERE {time_column} >= TIMESTAMP '{start}'
+          AND {time_column} <  TIMESTAMP '{end}'
+        {extra_filters_sql}
+        ORDER BY {time_column}
+    """,
     "daily_events": """
         SELECT *
         FROM {from_target}
