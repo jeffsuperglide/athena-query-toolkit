@@ -49,8 +49,24 @@ TEMPLATES = {
 
 
 def available_query_names():
+    """
+    List the available template names.
+
+    Returns
+    -------
+    list of str
+        Sorted keys of `TEMPLATES`.
+    """
     return sorted(TEMPLATES.keys())
 
 
 def available_query_values():
+    """
+    Return the template registry.
+
+    Returns
+    -------
+    dict of str to str
+        Mapping of template name to SQL template string.
+    """
     return TEMPLATES

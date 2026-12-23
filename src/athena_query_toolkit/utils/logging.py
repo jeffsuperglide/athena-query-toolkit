@@ -13,6 +13,21 @@ _CONFIGURED = False
 
 
 def configure_logging(level: str = "INFO", logfile: str | None = None) -> None:
+    """
+    Configure root logging with a Rich console handler.
+
+    Parameters
+    ----------
+    level : str, default "INFO"
+        Logging level name.
+    logfile : str, optional
+        If given, also write plain-text log lines to this file.
+
+    Notes
+    -----
+    Handlers are installed once per process. Later calls only update the
+    root logger level and ignore ``logfile``.
+    """
     global _CONFIGURED
 
     if _CONFIGURED:
@@ -42,4 +57,16 @@ def configure_logging(level: str = "INFO", logfile: str | None = None) -> None:
 
 
 def get_logger(name: str) -> logging.Logger:
+    """
+    Return a named logger.
+
+    Parameters
+    ----------
+    name : str
+        Logger name, typically ``__name__``.
+
+    Returns
+    -------
+    logging.Logger
+    """
     return logging.getLogger(name)

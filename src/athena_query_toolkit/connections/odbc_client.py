@@ -14,7 +14,28 @@ logger = get_logger(__name__)
 
 
 def run_odbc_query(cfg: AppConfig, sql: str) -> pd.DataFrame:
-    """Execute `sql` against the configured ODBC DNS and return a DataFrame."""
+    """
+    Execute SQL against the configured ODBC DNS.
+
+    Parameters
+    ----------
+    cfg : AppConfig
+        Resolved configuration with ODBC settings and credentials.
+    sql : str
+        SQL statement to execute.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Query results.
+
+    Raises
+    ------
+    ImportError
+        If ``pyodbc`` is not installed.
+    ValueError
+        If the ODBC settings or credentials are incomplete.
+    """
     try:
         import pyodbc
     except ImportError as exc:
