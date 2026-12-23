@@ -86,7 +86,29 @@ def query_run(
     driver: DriverOption = None,
     output_csv: OutputCsvOption = None,
 ):
-    """Run a named time-windowed query and print or save the results."""
+    """
+    Run a named time-windowed query and print or save the results.
+
+    Parameters
+    ----------
+    options : str
+        Path to the TOML options file (required).
+    start, end : datetime, optional
+        Window bounds. Use these or ``last_days``.
+    last_days : int, optional
+        Use the last N days instead of ``start``/``end``.
+    database, table_name, time_column, join_column, query_name : optional
+        Query settings. Each overrides the TOML value when given.
+    env_file : str, optional
+        Path to the ``.env`` file with credentials.
+    auth_backend, region, workgroup, s3_output_location, aws_profile : optional
+        Athena and backend settings. Each overrides the TOML value.
+    dns, driver : str, optional
+        ODBC settings. Each overrides the TOML value.
+    output_csv : str, optional
+        If given, write results to this CSV path. Otherwise print a table
+        to stdout.
+    """
     df, _ = fetch_df(
         start,
         end,
@@ -141,6 +163,32 @@ def query_to_dss(
     # dtype: DataTypeOption = None,
     # value_column: ValueColumnOption = None,
 ):
+    """
+    Run a time-windowed query and write the results to a HEC-DSS file.
+
+    Takes the same query and connection options as ``query run``. The DSS
+    file and one time series per record come from the ``[dss]`` table of
+    the options file: each record maps a value column to a pathname,
+    units and data type.
+
+    Parameters
+    ----------
+    options : str
+        Path to the TOML options file (required). Must define the DSS
+        file and records.
+    start, end : datetime, optional
+        Window bounds. Use these or ``last_days``.
+    last_days : int, optional
+        Use the last N days instead of ``start``/``end``.
+    database, table_name, time_column, join_column, query_name : optional
+        Query settings. Each overrides the TOML value when given.
+    env_file : str, optional
+        Path to the ``.env`` file with credentials.
+    auth_backend, region, workgroup, s3_output_location, aws_profile : optional
+        Athena and backend settings. Each overrides the TOML value.
+    dns, driver : str, optional
+        ODBC settings. Each overrides the TOML value.
+    """
     df, cfg = fetch_df(
         start,
         end,
@@ -195,7 +243,14 @@ def list_templates(
         ),
     ] = False,
 ):
-    """List the available named SQL query templates."""
+    """
+    List the available named SQL query templates.
+
+    Parameters
+    ----------
+    with_query : bool, default False
+        If True, also print each template's SQL text.
+    """
     if with_query:
         for k, v in available_query_values().items():
             typer.echo(f"{k}: {v}")
@@ -212,6 +267,15 @@ def show_config(
 ):
     """
     Resolve and print the effective configuration (secrets redacted).
+
+    Parameters
+    ----------
+    options : str
+        Path to the TOML options file.
+    env_file : str, optional
+        Path to the ``.env`` file with credentials.
+    auth_backend : str, optional
+        Overrides the backend from the options file.
     """
     cfg = AppConfig.load(
         options_path=str(options) if options else None,
@@ -223,4 +287,5 @@ def show_config(
 
 
 def main():
+    """Run the ``aqt`` Typer application."""
     app()

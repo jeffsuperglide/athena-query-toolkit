@@ -3,8 +3,9 @@ Configuration model + loader.
 
 Resolves settings from (lowest to highest precedence):
   1. built-in defaults
-  2. .env file (secrets: username/password/DNS creds)
-  3. --options TOML file (general settings)
+  2. --options TOML file (general settings)
+  3. .env file / process environment (credentials, and region, AWS profile
+     and ODBC DNS/driver when set)
   4. explicit CLI overrides (passed in as kwargs by cli.py)
 """
 
@@ -61,6 +62,16 @@ ODBC_PASSWORD_ENV_VARS = ("AQT_ODBC_PASSWORD",)
 def _first_env(names: tuple[str, ...]) -> str | None:
     """
     Return the first non-empty environment variable among `names`.
+
+    Parameters
+    ----------
+    names : tuple of str
+        Environment variable names, in priority order.
+
+    Returns
+    -------
+    str or None
+        The first non-empty value, or None if none is set.
     """
 
     for name in names:
@@ -70,6 +81,15 @@ def _first_env(names: tuple[str, ...]) -> str | None:
 
 @dataclass(frozen=True)
 class AwsCredentials:
+    """
+    AWS credential triple.
+
+    Attributes
+    ----------
+    access_key_id, secret_access_key, session_token : str or None
+        AWS credentials. The ``repr`` masks all three.
+    """
+
     access_key_id: str | None = None
     secret_access_key: str | None = None
     session_token: str | None = None
@@ -80,6 +100,15 @@ class AwsCredentials:
 
 @dataclass(frozen=True)
 class OdbcCredentials:
+    """
+    ODBC username and password, read from the environment.
+
+    Attributes
+    ----------
+    odbc_username, odbc_password : str or None
+        ODBC credentials. The ``repr`` masks both.
+    """
+
     odbc_username: str | None = None
     odbc_password: str | None = None
 
@@ -89,6 +118,27 @@ class OdbcCredentials:
 
 @dataclass
 class AthenaSettings:
+    """
+    Settings for the boto3 / Athena backend.
+
+    Attributes
+    ----------
+    region : str
+        AWS region. Defaults to ``us-east-1``.
+    workgroup : str
+        Athena workgroup. Defaults to ``primary``.
+    database : str
+        Athena database name.
+    s3_output_location : str
+        S3 path where Athena writes query results. Required for the
+        ``athena`` backend.
+    aws_profile : str
+        Named AWS profile. When set it takes priority over explicit keys.
+    access_key_id, secret_access_key, session_token : str or None
+        Explicit credentials, loaded from the environment. Hidden from
+        ``repr``.
+    """
+
     region: str = DEFAULT_REGION
     workgroup: str = "primary"
     database: str = ""
@@ -101,12 +151,41 @@ class AthenaSettings:
 
 @dataclass
 class OdbcSettings:
+    """
+    Settings for the ODBC backend.
+
+    Attributes
+    ----------
+    dns : str
+        ODBC Device Service Name.
+    driver : str
+        Optional ODBC driver name.
+    """
+
     dns: str = ""
     driver: str = ""
 
 
 @dataclass
 class QuerySettings:
+    """
+    Settings describing the query to run.
+
+    Attributes
+    ----------
+    query_name : str
+        Name of the SQL template.
+    table_name : list of str
+        Tables to query. The first is the main table; the rest are joined.
+    time_column : str
+        Column used for the time-window filter.
+    join_column : str
+        Column used to join tables. Falls back to ``time_column``.
+    extra_filters : list
+        Raw SQL predicates added to the WHERE clause. Use trusted values
+        only.
+    """
+
     query_name: str = ""
     table_name: list[str] = field(default_factory=list)
     time_column: str = ""
@@ -116,6 +195,26 @@ class QuerySettings:
 
 @dataclass
 class DssRecord:
+    """
+    One HEC-DSS time series to write.
+
+    Attributes
+    ----------
+    pathname : str
+        HEC-DSS pathname ``/A/B/C/D/E/F/``.
+    units : str
+        Units of the values.
+    dtype : str
+        HEC-DSS data type.
+    value_column : str
+        DataFrame column holding the values.
+    irregular_ts : bool
+        True for an irregular series. Set during validation from the E part
+        of the pathname.
+    is_valid : bool
+        True once the pathname passes validation.
+    """
+
     pathname: str = ""
     units: str = ""
     dtype: str = ""
@@ -124,28 +223,88 @@ class DssRecord:
     is_valid: bool = False
 
     def get(self, name: str, default: Any = None) -> Any:
+        """
+        Get a field by name, like ``dict.get``.
+
+        Parameters
+        ----------
+        name : str
+            Field name.
+        default : Any, optional
+            Value returned when ``name`` is not a field.
+
+        Returns
+        -------
+        Any
+            The field value, or ``default``.
+        """
         if name in {f.name for f in fields(self)}:
             return getattr(self, name)
         return default
 
     # Optional: dict-style access, e.g. rec["units"]
     def __getitem__(self, name: str) -> Any:
+        """
+        Get a field by name using ``record["name"]`` syntax.
+
+        Raises
+        ------
+        KeyError
+            If ``name`` is not a field.
+        """
         if name in {f.name for f in fields(self)}:
             return getattr(self, name)
         raise KeyError(name)
 
     def to_dict(self) -> dict:
+        """Return the record as a plain dict."""
         return asdict(self)
 
 
 @dataclass
 class DssSettings:
+    """
+    HEC-DSS output settings.
+
+    Attributes
+    ----------
+    dssfile : str
+        Output DSS file. Defaults to ``./athena_data.dss``.
+    dssrecords : list of DssRecord
+        Time series to write.
+    """
+
     dssfile: str = "./athena_data.dss"
     dssrecords: list[DssRecord] = field(default_factory=list)
 
 
 @dataclass
 class AppConfig:
+    """
+    Complete application configuration.
+
+    Build it with `AppConfig.load` rather than directly.
+
+    Attributes
+    ----------
+    auth_backend : str
+        ``"athena"`` (boto3) or ``"odbc"`` (pyodbc).
+    env_file : str
+        Path to the ``.env`` file with credentials.
+    log_level : str
+        Logging level name.
+    athena : AthenaSettings
+        Athena backend settings.
+    odbc : OdbcSettings
+        ODBC backend settings.
+    query : QuerySettings
+        Query settings.
+    odbc_credentials : OdbcCredentials
+        ODBC username and password.
+    dss_settings : DssSettings
+        HEC-DSS output settings.
+    """
+
     auth_backend: str = "athena"  # "athena" or "odbc"
     env_file: str = DEFAULT_ENV_FILE
     log_level: str = "INFO"
@@ -170,6 +329,28 @@ class AppConfig:
         `overrides` is a flat dict of CLI-provided values; keys map to
         dotted paths like "athena.region" or top-level like "auth_backend".
         Only non-None values should be included by the caller (cli.py).
+
+        Parameters
+        ----------
+        options_path : str, optional
+            Path to the TOML options file.
+        env_file : str, optional
+            Path to the ``.env`` file. Defaults to ``general.env_file`` from
+            the TOML file, then ``.env``.
+        overrides : dict, optional
+            Highest-priority values. ``None`` values are ignored.
+
+        Returns
+        -------
+        AppConfig
+            The resolved and validated configuration.
+
+        Raises
+        ------
+        FileNotFoundError
+            If ``options_path`` does not exist.
+        ValueError
+            If validation fails.
         """
         cfg = cls()
 
@@ -187,6 +368,22 @@ class AppConfig:
         return cfg
 
     def _apply_toml(self, path: Path) -> None:
+        """
+        Apply settings from a TOML options file.
+
+        Reads the ``general``, ``athena``, ``odbc``, ``query`` and ``dss``
+        tables. Missing keys keep their current values.
+
+        Parameters
+        ----------
+        path : pathlib.Path
+            TOML file to read.
+
+        Raises
+        ------
+        FileNotFoundError
+            If ``path`` does not exist.
+        """
         if not path.exists():
             raise FileNotFoundError(f"--options TOML file not found: {path}")
         with path.open("rb") as fh:
@@ -235,6 +432,19 @@ class AppConfig:
         )
 
     def _load_credentials_from_env(self, env_file: str) -> None:
+        """
+        Load credentials and environment-based settings.
+
+        Loads ``env_file`` if it exists (overriding existing variables);
+        otherwise uses the process environment. Region, AWS profile, AWS
+        keys and ODBC DNS/driver replace TOML values when set. ODBC
+        username and password are read here only.
+
+        Parameters
+        ----------
+        env_file : str
+            Path to the ``.env`` file. ``~`` is expanded.
+        """
         env_path = Path(env_file).expanduser()
         if env_path.exists():
             load_dotenv(dotenv_path=env_path, override=True)
@@ -264,6 +474,15 @@ class AppConfig:
         )
 
     def _apply_overrides(self, overrides: dict) -> None:
+        """
+        Apply flat or dotted overrides to the config in place.
+
+        Parameters
+        ----------
+        overrides : dict
+            Keys are attribute names (``"auth_backend"``) or dotted paths
+            (``"athena.region"``). ``None`` values are skipped.
+        """
         for dotted_key, value in overrides.items():
             if value is None:
                 continue
@@ -274,6 +493,21 @@ class AppConfig:
             setattr(target, parts[-1], value)
 
     def validate(self) -> None:
+        """
+        Check the configuration and normalize DSS records.
+
+        Verifies the backend and its required settings. For each DSS
+        record with a pathname, validates it, then stores the pathname,
+        ``is_valid`` and ``irregular_ts``. Invalid pathnames print a red
+        message instead of raising.
+
+        Raises
+        ------
+        ValueError
+            If ``auth_backend`` is unknown, AWS credentials are
+            incomplete, ``athena.s3_output_location`` is missing, or the
+            ODBC DNS, username or password is missing.
+        """
         if self.auth_backend not in ("athena", "odbc"):
             raise ValueError(
                 f"auth_backend must be 'athena' or 'odbc', got {self.auth_backend!r}"
@@ -312,6 +546,15 @@ class AppConfig:
                     typer.secho(f"{result}\n{record.to_dict()}", fg=typer.colors.RED, bold=True)
 
     def to_dict(self) -> dict:
+        """
+        Return the configuration as a dict with secrets masked.
+
+        Returns
+        -------
+        dict
+            Nested dict. AWS keys, session token and ODBC password are
+            replaced with ``"***"`` when set.
+        """
         data = asdict(self)
         for key in ("access_key_id", "secret_access_key", "session_token"):
             if data["athena"].get(key):
