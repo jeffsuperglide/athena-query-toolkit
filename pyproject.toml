@@ -27,7 +27,7 @@
         "pandas>=3.1.2",
         "rich>=15.0.0",
         "typer>=0.29.4",
-]
+    ]
 
 [project.scripts]
     aqt = "athena_query_toolkit.cli:main"
@@ -43,9 +43,9 @@
     style = "pep440"
 
 [dependency-groups]
-dev = [
-    "ipykernel>=7.4.0",
-    "jupyterlab>=4.7.0",
-    "pytest>=9.2.0",
-    "ruff>=0.17.7",
-]
+    dev = [
+        "ipykernel>=7.4.0",
+        "jupyterlab>=4.7.0",
+        "pytest>=9.2.0",
+        "ruff>=0.17.7",
+    ]
