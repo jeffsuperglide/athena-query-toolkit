@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "src/**"          # adjust to your package path, e.g. herbievtx/**
+      - "src/**" # adjust to your package path, e.g. herbievtx/**
       - "pyproject.toml"
       - ".github/workflows/docs.yml"
   workflow_dispatch:
@@ -47,4 +47,3 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
-
