@@ -25,6 +25,7 @@ import typer
 from .config import AppConfig
 from .core.dss import to_dss
 from .querys.templates import available_query_names, available_query_values
+from .utils.console import info, render_df, success
 from .utils.logging import get_logger
 from .utils.options import (
     AuthBackendOption,
@@ -133,9 +134,9 @@ def query_run(
 
     if output_csv:
         df.to_csv(output_csv, index=False)
-        typer.echo(f"Wrote {len(df)} rows to {output_csv}")
+        success(f"Wrote {len(df):,} rows to {output_csv}")
     else:
-        typer.echo(df.to_string(index=False) if not df.empty else "No rows returned.")
+        render_df(df)
 
 
 @query_app.command("to-dss")
@@ -253,10 +254,10 @@ def list_templates(
     """
     if with_query:
         for k, v in available_query_values().items():
-            typer.echo(f"{k}: {v}")
+            info(f"{k}: {v}")
     else:
         for name in available_query_names():
-            typer.echo(f"- {name}")
+            info(f"- {name}")
 
 
 @app.command("show-config")
@@ -283,9 +284,11 @@ def show_config(
         overrides={"auth_backend": auth_backend} if auth_backend else None,
     )
 
-    typer.echo(json.dumps(cfg.to_dict(), indent=2, default=str))
+    info(json.dumps(cfg.to_dict(), indent=2, default=str))
 
 
 def main():
-    """Run the ``aqt`` Typer application."""
+    """
+    Run the ``aqt`` Typer application.
+    """
     app()
