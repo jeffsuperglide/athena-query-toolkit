@@ -24,14 +24,18 @@ process environment.
 
 ## Quickstart
 
-    pip install -e ".[odbc,dev]"
+    pip install athena-query-toolkit
 
-    cp .env.example .env
     # edit .env with your credentials
+    cp .env.example .env
 
-    cp config.example.toml config.toml
     # edit config.toml with your workgroup/database/dns/etc.
+    cp config.example.toml config.toml
 
+    # check configurations
+    aqt show-config --options config.toml
+
+    # run a query to display data
     aqt query run --options config.toml --start 2026-09-01 --end 2026-09-15
 
 ## CLI commands
@@ -39,58 +43,47 @@ process environment.
 `--options` (path to a TOML file) is required for every command. Any flag you also
 pass overrides the value from the TOML file.
 
-| Command | Purpose |
-| --- | --- |
-| `aqt query run` | Run a named time-windowed query and print the result, or write it to CSV with `--output-csv`. |
-| `aqt query to-dss` | Run the query and write the result to a HEC-DSS file. |
-| `aqt query list-templates` | List the available named SQL query templates. |
-| `aqt show-config` | Print the resolved configuration as JSON, with secrets redacted. |
+| Command                    | Purpose                                                                                       |
+| -------------------------- | --------------------------------------------------------------------------------------------- |
+| `aqt query run`            | Run a named time-windowed query and print the result, or write it to CSV with `--output-csv`. |
+| `aqt query to-dss`         | Run the query and write the result to a HEC-DSS file.                                         |
+| `aqt query list-templates` | List the available named SQL query templates.                                                 |
+| `aqt show-config`          | Print the resolved configuration as JSON, with secrets redacted.                              |
 
 Run `aqt --help` or `aqt <command> --help` for the full flag list.
 
 ### Time window
 
-Use either `--start` / `--end` (ISO format, e.g. `2026-09-01` or `2026-09-01T06:00`)
+Use either `--start` / `--end` (ISO format, e.g. `2026-09-01` or `2026-09-01 06:00`)
 or `--last-days N`.
-
-### Common flags
-
-`--database`, `--table-name`, `--time-column`, `--query-name`, `--window-grain`,
-`--env-file`, `--auth-backend`, `--region`, `--workgroup`, `--s3-output-location`,
-`--aws-profile`, `--dns` (ODBC DNS), `--driver`.
 
 ## Saving to HEC-DSS
 
-`aqt query to-dss` writes one time series per run using the
-[`hecdss`](https://pypi.org/project/hecdss/) package.
+`aqt query to-dss` writes one time series per `[[dss.records]]` defined in the configuration TOML file using the [`hecdss`](https://pypi.org/project/hecdss/) package.
 
-    aqt query to-dss --options config.toml --last-days 7 \
-        --dssfile ./athena_data.dss \
-        --pathname "/BASIN/LOCATION/FLOW//1Hour/OBS/" \
-        --value-column value --units cfs --dtype PER-AVER
+    aqt query to-dss --options config.toml --last-days 7
 
-DSS-specific flags:
-
-- `--dssfile`: output file, default `./athena_data.dss`.
-- `--pathname`: HEC-DSS pathname in `/A/B/C/D/E/F/` form. A missing leading or trailing
-  slash is added automatically; anything other than six parts is rejected.
-- `--value-column`: the table column to write as the series values.
-- `--units`: parameter units.
-- `--dtype`: HEC-DSS data type.
-
-If the pathname's E part (interval) starts with `IR`, such as `IR-DAY`, the series is
-written as irregular; otherwise it is written as regular.
-
-The same settings can go in a `[dss]` table in your TOML file:
+The `[dss]` table in your TOML file:
 
     [dss]
-        dssfile = "./athena_data.dss"
+        dssfile = "path/to/athena_data.dss"
+
+    [[dss.records]]
         pathname = "/BASIN/LOCATION/FLOW//1Hour/OBS/"
         units = "cfs"
         dtype = "PER-AVER"
-        value_column = "value"
+        value_column = "value_column_name"
 
-> **Note:** `to_dss` is new and still needs more tests.
+DSS-specific flags:
+
+- `--dssfile`: output file.
+- `--pathname`: HEC-DSS pathname in `/A/B/C/D/E/F/` form. A missing leading or trailing slash is added automatically; anything other than six parts is rejected.
+- `--units`: parameter units.
+- `--dtype`: HEC-DSS data type.
+- `--value-column`: the table column to write as the series values.
+
+If the pathname's E part (interval) starts with `IR`, such as `IR-DAY`, the series is
+written as irregular; otherwise it is written as regular.
 
 ## Configuration
 
@@ -100,15 +93,15 @@ Settings are resolved in this order (highest wins):
 2. Environment variables / `.env` file, for region, AWS profile, AWS credentials,
    and ODBC DNS, driver, username and password
 3. Values from the TOML file passed with `--options`
-4. Built-in defaults (region `us-east-1`, workgroup `primary`, backend `athena`, grain `day`)
+4. Built-in defaults (region `us-east-1`, workgroup `primary`, backend `athena`)
 
 ### Environment variables
 
-| Backend | Variables |
-| --- | --- |
-| Athena | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION` / `AWS_REGION`, optional `AWS_PROFILE`, `AWS_SESSION_TOKEN` |
-| Athena (alternative prefix) | `AQT_ACCESS_KEY_ID`, `AQT_SECRET_ACCESS_KEY`, `AQT_DEFAULT_REGION` / `AQT_REGION`, `AQT_PROFILE`, `AQT_SESSION_TOKEN` |
-| ODBC | `AQT_ODBC_USERNAME`, `AQT_ODBC_PASSWORD`, `AQT_ODBC_DNS`, optional `AQT_ODBC_DRIVER` |
+| Backend                     | Variables                                                                                                                      |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Athena                      | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION` / `AWS_REGION`, optional `AWS_PROFILE`, `AWS_SESSION_TOKEN` |
+| Athena (alternative prefix) | `AQT_ACCESS_KEY_ID`, `AQT_SECRET_ACCESS_KEY`, `AQT_DEFAULT_REGION` / `AQT_REGION`, `AQT_PROFILE`, `AQT_SESSION_TOKEN`          |
+| ODBC                        | `AQT_ODBC_USERNAME`, `AQT_ODBC_PASSWORD`, `AQT_ODBC_DNS`, optional `AQT_ODBC_DRIVER`                                           |
 
 The `AWS_*` name is checked before the `AQT_*` name. If you set an access key ID you
 must also set the secret access key.
@@ -148,4 +141,4 @@ Versions are derived from git tags via `uv-dynamic-versioning`.
 
 ## License
 
-MIT. See `LICENSE.md`.
+Released under the [MIT License](LICENSE).

@@ -31,7 +31,6 @@ OVERRIDE_KEYS = {
     "table_name": "query.table_name",
     "time_column": "query.time_column",
     "join_column": "query.join_column",
-    "window_grain": "query.window_grain",
     # dss
     "dssfile": "dss.dssfile",
 }
@@ -86,7 +85,6 @@ def fetch_df(
     # aws_profile: str | None,
     # dns: str | None,
     # driver: str | None,
-    # window_grain: str | None,
     # output_csv: str | None,
     **overrides: dict,
 ):

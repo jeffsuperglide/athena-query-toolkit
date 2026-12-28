@@ -25,9 +25,10 @@
         "dotenv>=0.9.9",
         "hecdss>=0.1.33",
         "pandas>=3.1.2",
+        "pyodbc>=5.5.0",
         "rich>=15.0.0",
         "typer>=0.29.4",
-    ]
+]
 
 [project.scripts]
     aqt = "athena_query_toolkit.cli:main"
